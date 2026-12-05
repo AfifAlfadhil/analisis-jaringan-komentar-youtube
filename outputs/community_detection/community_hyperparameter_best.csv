@@ -1,0 +1,6 @@
+selection_criterion,algorithm,objective_function,use_weights,resolution,beta,n_iterations,threshold,max_level,n_runs,modularity_mean,modularity_std,n_communities_mean,n_communities_min_size_mean,share_nodes_in_min_size_mean,min_community_size_mean,max_community_size_mean,ari_pairwise_mean,ari_pairwise_min,runtime_ms_mean
+best_modularity (leiden/modularity),leiden,modularity,True,1.0,0.05,10.0,,,5,0.8965653036396214,0.0001484135397365,35.8,22.2,0.892891760904685,4.0,150.6,0.9895939942905844,0.9739745927965364,51.86
+best_modularity (leiden/CPM),leiden,CPM,True,0.002,0.001,10.0,,,5,0.8963931480126537,0.0001448299054415,36.8,22.2,0.8927302100161552,4.0,150.6,0.9977215890981233,0.994303972745308,47.317
+best_modularity (louvain/modularity),louvain,modularity,True,1.0,,,1e-05,,5,0.8943553941081733,0.0013631258538012,33.6,21.8,0.8970920840064622,5.8,142.4,0.913312831177749,0.8358461336084692,155.717
+best_compact_6_to_12 (leiden/modularity),leiden,modularity,True,0.1,0.01,10.0,,,5,0.8459398741011253,0.0,11.0,11.0,1.0,24.0,298.0,1.0,1.0,44.729
+best_compact_6_to_12 (louvain/modularity),louvain,modularity,True,0.08,,,1e-05,,5,0.839123950977011,0.0022354445120483,10.0,10.0,1.0,45.0,319.2,0.9579779363609034,0.9080752513450768,90.689

@@ -23,8 +23,10 @@ dapat dijalankan terpisah setelah tahap join selesai.
 
 `topic_modeling.py` memakai:
 
-- **BERTopic** untuk mengelompokkan komentar menjadi topik.
-- **c-TF-IDF** untuk kata kunci khas setiap komunitas.
+- **BERTopic** sebagai metode utama untuk mengelompokkan komentar menjadi
+  topik.
+- c-TF-IDF sebagai komponen internal BERTopic untuk membentuk kata kunci
+  representatif, bukan sebagai metode topik kedua.
 - `topics.csv`, `comment_topics.csv`, dan `topic_by_community.csv` sebagai
   hasil topik.
 
@@ -36,9 +38,15 @@ python scripts/topic_modeling.py --no-bertopic
 
 ## Sentimen
 
-`sentiment_analysis.py` mengklasifikasikan komentar ke tiga kelas:
-`positif`, `netral`, dan `negatif` menggunakan leksikon. Sampel label manual
-dapat dibuat dengan `--make-sample`, lalu dipakai untuk menghitung evaluasi.
+Rancangan metodologi final menggunakan tiga LLM sebagai anotator independen
+untuk memberi label `positif`, `netral`, dan `negatif`. Kesepakatan anotator
+akan dihitung menggunakan Fleiss' kappa dengan target minimal `0,85`.
+Majority vote baru digunakan setelah agreement dilaporkan.
+
+Kode aktif saat ini masih menggunakan classifier berbasis leksikon. Kode
+tersebut belum diubah menjadi pipeline anotasi LLM. Rincian rancangan,
+codebook, metadata anotasi, validasi, dan penanganan disagreement tersedia di
+`docs/alur_penelitian_final.md`.
 
 ## Dashboard
 

@@ -54,6 +54,7 @@ NETWORK_OUTPUT_DIR = OUTPUTS_DIR / "network_analysis"
 NETWORK_GRAPH_DIR = NETWORK_OUTPUT_DIR / "graph"
 NETWORK_FIGURES_DIR = NETWORK_OUTPUT_DIR / "figures"
 COMMUNITY_OUTPUT_DIR = OUTPUTS_DIR / "community_detection"
+COMMUNITY_GRAPH_DIR = COMMUNITY_OUTPUT_DIR / "graph"
 TOPIC_OUTPUT_DIR = OUTPUTS_DIR / "topic_extraction"
 SENTIMENT_OUTPUT_DIR = OUTPUTS_DIR / "sentiment_analysis"
 COMPARISON_OUTPUT_DIR = OUTPUTS_DIR / "community_comparison"
@@ -71,6 +72,7 @@ for _d in (
     NETWORK_GRAPH_DIR,
     NETWORK_FIGURES_DIR,
     COMMUNITY_OUTPUT_DIR,
+    COMMUNITY_GRAPH_DIR,
     TOPIC_OUTPUT_DIR,
     SENTIMENT_OUTPUT_DIR,
     COMPARISON_OUTPUT_DIR,
@@ -106,12 +108,40 @@ MAX_SEARCH_PAGES = 3                  # batas halaman search per kata kunci (100
 DEFAULT_MAX_THREADS_PER_VIDEO = 100   # batas thread (komentar tingkat atas) per video; semua reply tiap thread diambil
 DEFAULT_COMMENT_ORDER = "relevance"   # "relevance" atau "time"
 
-# Community detection
+# Community detection (pemenang best_compact_6_to_12 dari full-grid tuning pada LCC)
+COMMUNITY_SCOPE = "lcc"
 COMMUNITY_ALGORITHM = "leiden"
-COMMUNITY_RESOLUTION = 1.0
-COMMUNITY_RESOLUTIONS = [0.5, 0.75, 1.0, 1.5, 2.0]
+COMMUNITY_OBJECTIVE = "modularity"
+COMMUNITY_USE_WEIGHTS = True
+COMMUNITY_RESOLUTION = 0.1
+COMMUNITY_BETA = 0.01
+COMMUNITY_N_ITERATIONS = 10
+COMMUNITY_RESOLUTIONS = [0.05, 0.08, 0.1, 0.25, 0.5, 0.75, 1.0]
 COMMUNITY_N_SEEDS = 20
 COMMUNITY_MIN_SIZE = 20
+
+# Full grid hyperparameter tuning (Leiden modularity, Leiden CPM, dan Louvain)
+COMMUNITY_TUNING_N_SEEDS = 5
+COMMUNITY_LEIDEN_MODULARITY_GRID = {
+    "objective_function": ["modularity"],
+    "use_weights": [True, False],
+    "resolution": [0.05, 0.08, 0.1, 0.25, 0.5, 1.0],
+    "beta": [0.001, 0.01, 0.05, 0.1],
+    "n_iterations": [2, 5, 10, -1],
+}
+COMMUNITY_LEIDEN_CPM_GRID = {
+    "objective_function": ["CPM"],
+    "use_weights": [True, False],
+    "resolution": [0.0005, 0.001, 0.002, 0.005, 0.01, 0.05],
+    "beta": [0.001, 0.01, 0.05, 0.1],
+    "n_iterations": [2, 5, 10, -1],
+}
+COMMUNITY_LOUVAIN_GRID = {
+    "use_weights": [True, False],
+    "resolution": [0.05, 0.08, 0.1, 0.25, 0.5, 1.0],
+    "threshold": [1e-5, 1e-7, 1e-9],
+    "max_level": [1, 2, 3, None],
+}
 
 # --------------------------------------------------------------------------- #
 # Tahap 6 — Join komentar ke komunitas

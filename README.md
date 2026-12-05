@@ -60,3 +60,6 @@ data/processed/  data antara
 outputs/   hasil analisis dan graf
 docs/      proposal dan panduan
 ```
+
+Alur metodologi penelitian dan rancangan final anotasi sentimen tersedia di
+[`docs/alur_penelitian_final.md`](docs/alur_penelitian_final.md).

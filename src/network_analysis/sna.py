@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from scipy.special import zeta
 
-from src.network_analysis.network import prepare_accounts
+from src.network_analysis.network import build_edges_by_video
 
 # Peran tiap metrik (untuk laporan)
 METRIC_ROLES = {
@@ -171,23 +171,9 @@ def centrality_table(g: nx.DiGraph) -> pd.DataFrame:
 
 
 def edges_by_video(comments: pd.DataFrame) -> pd.DataFrame:
-    """Edge yang dibangun terpisah per video (kolom: source, target, weight, type, video_id)."""
-    prepared, _ = prepare_accounts(comments)
-    comment_author = prepared.set_index("comment_id")["author_id"]
-    prepared["parent_author_id"] = prepared["parent_id"].map(comment_author)
-    replies = prepared[
-        prepared["parent_id"].ne("")
-        & prepared["author_id"].notna()
-        & prepared["parent_author_id"].notna()
-        & prepared["author_id"].ne(prepared["parent_author_id"])
-    ]
-    return (
-        replies.groupby(["video_id", "author_id", "parent_author_id"])
-        .size()
-        .rename("weight")
-        .reset_index()
-        .rename(columns={"author_id": "source", "parent_author_id": "target"})
-    )
+    """Edge yang dibangun terpisah per video (kolom: video_id, source, target, weight)."""
+    edges_vid, _, _ = build_edges_by_video(comments)
+    return edges_vid
 
 
 def _videos_per_account(ev: pd.DataFrame) -> pd.Series:
