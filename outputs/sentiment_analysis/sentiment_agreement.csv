@@ -1,2 +1,2 @@
-n_double_labeled,percent_agreement,cohen_kappa
-0,,
+﻿n_comments,fleiss_kappa,percent_agreement,interpretation,meets_target_85
+6601,0.7214,0.8266,Substantial,False

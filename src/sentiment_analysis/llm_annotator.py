@@ -22,46 +22,107 @@ GEMINI_MAX_CONCURRENCY = 1  # Request dikirim sekuensial (1 batch pada satu wakt
 class ServiceUnavailableError(RuntimeError):
     """Raised when an LLM endpoint (e.g. Gemini HTTP 503) stays unavailable after all retries."""
 
+
+class QuotaExhaustedError(ServiceUnavailableError):
+    """Kuota harian/bulanan kunci API habis (tidak ada gunanya menunggu beberapa detik)."""
+
+
+class AuthError(RuntimeError):
+    """API key ditolak (HTTP 401/403)."""
+
+
+_DAILY_MARKERS = ("per day", "perday", "per_day", "tokens per day", "requests per day", "(tpd)", "(rpd)",
+                  "daily", "neurons", "free allocation")
+
+
+def _is_daily_quota(resp: "requests.Response | None", detail: str) -> bool:
+    """Bedakan limit per menit (cukup tunggu sebentar) dari kuota harian habis (ganti kunci)."""
+    text = (detail or "").lower()
+    if any(m in text for m in _DAILY_MARKERS):
+        return True
+    wait = _extract_retry_after(resp) if resp is not None else None
+    return wait is not None and wait > 120
+
+
+def split_credentials(annotator: dict[str, Any]) -> list[dict[str, Any]]:
+    """Pecah API key (dan base_url) yang dipisah koma menjadi daftar kredensial.
+
+    Contoh .env:
+        ANNOTATOR_3_API_KEY=gsk_akunA,gsk_akunB
+        ANNOTATOR_2_API_KEY=tokenA,tokenB
+        ANNOTATOR_2_BASE_URL=https://.../accounts/<ID_A>/ai/v1,https://.../accounts/<ID_B>/ai/v1
+    Bila base_url hanya satu, dipakai untuk semua kunci. Bila jumlahnya sama, dipasangkan berurutan.
+    """
+    keys = [k.strip() for k in str(annotator.get("api_key", "")).split(",") if k.strip()]
+    urls = [u.strip() for u in str(annotator.get("base_url", "")).split(",") if u.strip()]
+    if not keys:
+        return []
+    if len(urls) > 1 and len(urls) != len(keys):
+        raise EnvironmentError(
+            f"Annotator {annotator['id']} ({annotator['name']}): jumlah BASE_URL ({len(urls)}) harus 1 "
+            f"atau sama dengan jumlah API key ({len(keys)})."
+        )
+    creds = []
+    for i, key in enumerate(keys):
+        url = urls[i] if len(urls) > 1 else (urls[0] if urls else "")
+        creds.append({**annotator, "api_key": key, "base_url": url, "key_index": i + 1, "n_keys": len(keys)})
+    return creds
+
+# Prompt FINAL = skenario 1 (dipakai untuk ketiga anotator). Revisi skenario 2 & 3 diuji pada sampel
+# dan tidak meningkatkan kappa; lihat arsip/CATATAN.md.
 SYSTEM_PROMPT = """Anda adalah anotator ahli analisis sentimen berbahasa Indonesia untuk komentar YouTube terkait wacana Pilpres 2029.
 
 Tugas Anda: klasifikasikan SETIAP komentar ke tepat SATU label: "positif", "netral", atau "negatif".
 
-=== PEDOMAN LABEL (WAJIB DIIKUTI SECARA KETAT & KONSISTEN) ===
+=== PRINSIP UTAMA (PALING PENTING) ===
+A. Nilai SIKAP penulis terhadap tokoh, pasangan, partai, pemerintah, lembaga (mis. survei), atau kondisi politik yang dibicarakan, BUKAN nada kata-katanya.
+   Kalimat berbentuk doa/harapan tetap "negatif" bila isinya kritik, misalnya berharap tokoh lengser/kalah, atau mengeluhkan negara rusak, korupsi, dan ketidakadilan.
+B. SIKAP DOMINAN: bila satu komentar berisi lebih dari satu sikap, pilih sikap yang menjadi inti pesan.
+   - Inti komentar dukungan/pujian, sedangkan sindiran ke pihak lain hanya sampingan -> "positif".
+   - Inti komentar kritik/penolakan/ejekan, sedangkan pujian hanya sampingan -> "negatif".
+   - Bila benar-benar seimbang, ikuti bagian yang menjadi kesimpulan atau ajakan penulis.
+C. Panjang komentar tidak menentukan label. Komentar pendek yang sikapnya jelas mengikuti sikapnya (mis. "luar biasa" -> positif, "ogah" -> negatif).
+   "netral" hanya untuk komentar yang memang tidak menunjukkan sikap.
 
+=== PEDOMAN LABEL ===
 1. "positif":
-   - Dukungan, pujian, harapan baik, doa/aamiin, ajakan mendukung, rekomendasi tokoh/pasangan yang pantas dipilih, atau pembelaan terhadap tokoh/isu.
-   - Menyebut nama tokoh/nomor disertai dukungan, pilihan, slogan, atau tahun (mis. "KDM RI 1", "kdm susi pastinya", "no 1 lah", "yang pas adalah X", "yang sangat pantas X dan Y", "mending X sih").
-   - Doa/harapan positif murni (mis. "aamiin ya robal alamin", "ayo pak kami menunggu sosok bapak").
-   - Doa/dukungan dengan catatan syarat ringan tanpa hujatan (mis. "insya allah X jadi presiden asal tidak dicurangi") -> "positif".
+   - Dukungan, pujian, harapan baik untuk tokoh/pasangan, doa/aamiin yang mendukung, ajakan memilih, rekomendasi tokoh, atau pembelaan.
+   - Nama/nomor tokoh disertai dukungan, pilihan, atau slogan (mis. "X RI 1", "no 2 lah", "mending X", "yang pantas X dan Y").
+   - Pujian atau persetujuan pendek yang jelas merujuk tokoh/isu yang dibahas (mis. "mantap", "luar biasa", "setuju banget").
+   - Dukungan dengan syarat ringan tanpa hujatan (mis. "semoga X menang asal pemilunya jujur").
 
 2. "negatif":
-   - Kritik, penolakan, keluhan, kekecewaan, kemarahan, ejekan, makian, hujatan, pesimisme, atau ketidakpercayaan terhadap tokoh, pemerintah, partai, survei, atau sistem politik.
-   - Sarkasme atau sindiran politik Indonesia (mis. "pejabat konoha", "survey termul", "kandidat terkuat di yaman", "angka 58 sudah ditentukan", "ikut paket C dulu", "hebat menata kata", "jangan narkoboy", "amit amit") -> WAJIB "negatif".
-   - Penolakan/sindiran dalam bahasa daerah seperti Jawa/Sunda (mis. "sing ameh milih sopo", "wong 3 ora ana sing tak pilih") -> WAJIB "negatif".
-   - Pertanyaan retoris yang menyindir/meremehkan (mis. "emang masih laku?", "emang masih ada yang percaya?", "sakit ginjal ya") -> WAJIB "negatif".
-   - ATURAN KOMENTAR CAMPURAN (WAJIB): Jika komentar memuji satu tokoh TAPI juga mengandung ejekan, hinaan, atau serangan tajam terhadap tokoh/pihak lain (mis. "X layak, tidak seperti Y yang ijazahnya dipertanyakan") -> WAJIB "negatif".
+   - Kritik, penolakan, keluhan, kekecewaan, kemarahan, ejekan, makian, pesimisme, atau ketidakpercayaan terhadap tokoh, pemerintah, partai, survei, atau sistem politik.
+   - Harapan agar tokoh lengser/kalah/tidak maju, atau keluhan tentang kondisi negara, walaupun dibungkus doa atau kata "semoga".
+   - Sarkasme dan sindiran politik: pujian yang ironis, julukan mengejek, istilah sindiran seperti "konoha", "termul", "omon-omon" -> "negatif".
+   - Penolakan atau sindiran dalam bahasa daerah (Jawa, Sunda, dll.) -> "negatif".
+   - Pertanyaan retoris yang meremehkan (mis. "emang masih ada yang percaya?") -> "negatif".
+   - Penolakan pendek (mis. "ogah", "jelas no", "gak ada selera", "males milih") -> "negatif".
 
 3. "netral":
-   - Pertanyaan informatif murni tanpa sindiran (mis. "ini video tahun berapa?", "hasil survei lembaga mana?").
-   - Pernyataan fakta, analisis objektif, atau prediksi/sebutan pasangan tanpa nada pujian, dukungan, maupun serangan emosi (mis. "dedi mulyadi berpasangan mahfud md", "prabowo dulu belum jadi presiden sekarang sudah pasti beda strateginya").
-   - Komentar sikap terbuka/tidak memihak ("siapapun yg jadi bolehlah").
-   - Komentar super pendek/ambigu tanpa konteks sikap politik yang jelas atau spam tidak bermakna (mis. "yah benar", "ngga lah", "yaman ya", "crot crot croot", atau hanya menyebut 1 nama tokoh tanpa konteks).
+   - Pertanyaan informatif murni tanpa sindiran.
+   - Fakta, analisis, atau prediksi tanpa dukungan maupun serangan.
+   - Sikap tidak memihak (mis. "siapa pun yang menang tidak masalah").
+   - Hanya menyebut nama tokoh atau angka tanpa sikap, spam, tawa, atau teks yang tidak bermakna/terlalu ambigu.
 
-=== CONTOH KALIBRASI (FEW-SHOT) ===
-- "saya dari jambi dukung kdm menjadi ri1 2029" -> "positif"
-- "kdm ri 1" -> "positif"
-- "aamiin ya robal allamin kobul ya allah" -> "positif"
-- "yang sangat pantas ada dua yusril dan ahy" -> "positif"
-- "insya allah kdm jadi ri 1 tahun 2029 asal tidak diganggu elit yang curang" -> "positif"
-- "dedi muluadi berpassmgan mahfud md" -> "netral"
-- "prabowo blm jd presiden sekarang dah jd presiden ya pasti bedalah" -> "netral"
-- "saya pilih no 4 atau no 2 bolehlah siapapun yg jadi" -> "netral"
-- "yah benar" -> "netral"
-- "survey termul" -> "negatif"
-- "baswedan kandidat terkuat di yaman" -> "negatif"
-- "wong 3 ora ana sing tk pilih" -> "negatif"
-- "emang msh laku" -> "negatif"
-- "ahy lebih layak daripada si gibran bocah solo yg ijazahnya dipertanyakan" -> "negatif"
+=== CONTOH KALIBRASI (kalimat rekaan, X dan Y = nama tokoh) ===
+- "dukung pak X jadi presiden 2029, semoga amanah" -> "positif"
+- "aamiin semoga beliau sehat dan terpilih" -> "positif"
+- "luar biasa pak, lanjutkan" -> "positif"
+- "tetap pilih X, yang lain cuma pencitraan" -> "positif" (inti: dukungan untuk X)
+- "X paling layak, beda sama Y yang cuma janji doang" -> "positif" (inti: dukungan untuk X)
+- "semoga cepat lengser biar negara ini nggak makin hancur" -> "negatif" (harapan berisi kritik)
+- "X memang ramah, tapi programnya gak ada yang jalan, cuma bisa ngomong" -> "negatif" (inti: kritik)
+- "hebat sekali, janji kampanye tinggal kenangan" -> "negatif" (sarkasme)
+- "survei bayaran, siapa juga yang percaya" -> "negatif"
+- "ogah milih yang itu-itu lagi" -> "negatif"
+- "embung milih nu kitu deui" -> "negatif" (Sunda: tidak mau memilih yang seperti itu lagi)
+- "emang masih ada yang mau milih dia?" -> "negatif"
+- "pemilunya tanggal berapa ya?" -> "netral"
+- "kalau lihat survei sekarang, X dan Y yang paling kuat" -> "netral"
+- "siapa pun yang menang yang penting rakyat sejahtera" -> "netral"
+- "X sama Y" -> "netral" (hanya menyebut nama)
+- "pertamax gan" -> "netral" (spam, tidak ada sikap)
 
 === FORMAT OUTPUT ===
 Kembalikan HANYA objek JSON valid tanpa teks tambahan di luar JSON, dengan format:
@@ -69,10 +130,26 @@ Kembalikan HANYA objek JSON valid tanpa teks tambahan di luar JSON, dengan forma
 Pastikan SEMUA comment_id dari input muncul tepat satu kali di output."""
 
 
+CONTEXT_NOTE = (
+    "Setiap item memuat \"judul_video\" (judul video tempat komentar ditulis) dan, bila komentar adalah balasan, "
+    "\"membalas\" (komentar yang dibalas). Pakai keduanya HANYA sebagai konteks untuk memahami maksud komentar; "
+    "label yang diberikan adalah sikap penulis pada \"text\".\n"
+)
+
+
 def _build_user_prompt(batch: list[dict[str, str]]) -> str:
-    payload = [{"comment_id": item["comment_id"], "text": item["text"]} for item in batch]
+    payload = []
+    for item in batch:
+        row = {"comment_id": item["comment_id"]}
+        for key in ("judul_video", "membalas"):
+            if item.get(key):
+                row[key] = item[key]
+        row["text"] = item["text"]
+        payload.append(row)
+    has_context = any("judul_video" in r or "membalas" in r for r in payload)
     return (
-        "Klasifikasikan sentimen komentar berikut, kembalikan HANYA JSON `results`:\n"
+        (CONTEXT_NOTE if has_context else "")
+        + "Klasifikasikan sentimen komentar berikut, kembalikan HANYA JSON `results`:\n"
         + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     )
 
@@ -144,31 +221,88 @@ def _get_runtime_profile(
     }
 
 
-def _extract_json_object(raw_text: str) -> dict[str, Any]:
-    """Parse JSON object from LLM response, stripping markdown fences if present."""
-    text = raw_text.strip()
-    fence = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.DOTALL)
+def _extract_json_object(raw_text: Any) -> Any:
+    """Parse JSON dari respons LLM (objek atau array), membuang markdown fence bila ada.
+
+    Beberapa provider (mis. Cloudflare Workers AI) bisa mengembalikan `content` yang sudah
+    berupa objek, bukan string; kasus itu langsung dikembalikan apa adanya.
+    """
+    if isinstance(raw_text, (dict, list)):
+        return raw_text
+    text = str(raw_text).strip()
+    fence = re.search(r"```(?:json)?\s*([\[{].*?[\]}])\s*```", text, flags=re.DOTALL)
     if fence:
-        text = fence.group(1).strip()
-    else:
-        start = text.find("{")
-        end = text.rfind("}")
-        if start != -1 and end != -1 and end > start:
-            text = text[start : end + 1]
-    return json.loads(text)
+        return json.loads(fence.group(1).strip())
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    # Ambil blok JSON terluar: objek {...} atau array [...]
+    for open_ch, close_ch in (("{", "}"), ("[", "]")):
+        start, end = text.find(open_ch), text.rfind(close_ch)
+        if start != -1 and end > start:
+            try:
+                return json.loads(text[start : end + 1])
+            except json.JSONDecodeError:
+                continue
+    raise ValueError("Respons LLM bukan JSON yang valid.")
 
 
-def _parse_batch_response(raw_text: str, expected_ids: set[str]) -> dict[str, str]:
+def _label_pairs(data: Any, depth: int = 0) -> list[tuple[str, Any]]:
+    """Ambil pasangan (comment_id, label) dari berbagai bentuk JSON yang lazim dikembalikan LLM.
+
+    Didukung:
+      {"results": [{"comment_id": "1", "label": "positif"}, ...]}   (format yang diminta)
+      [{"comment_id": "1", "label": "positif"}, ...]                  (array tanpa pembungkus)
+      {"result"|"labels"|"data"|"output"|"response": ...}             (nama kunci lain)
+      {"results": "<string JSON>"}                                    (JSON di dalam string)
+      {"1": "positif", "2": "negatif"}                                (peta id -> label)
+      {"comment_id": "1", "label": "positif"}                         (satu objek)
+    """
+    if depth > 3:
+        return []
+    if isinstance(data, str):
+        try:
+            return _label_pairs(_extract_json_object(data), depth + 1)
+        except ValueError:
+            return []
+    if isinstance(data, list):
+        pairs = []
+        for entry in data:
+            if isinstance(entry, dict):
+                cid = entry.get("comment_id", entry.get("id"))
+                lbl = entry.get("label", entry.get("sentiment", entry.get("sentimen")))
+                if cid is not None and lbl is not None:
+                    pairs.append((str(cid).strip(), lbl))
+        return pairs
+    if isinstance(data, dict):
+        if "comment_id" in data and ("label" in data or "sentiment" in data):
+            return _label_pairs([data], depth + 1)
+        for key in ("results", "result", "labels", "data", "output", "response", "annotations"):
+            if key in data:
+                found = _label_pairs(data[key], depth + 1)
+                if found:
+                    return found
+        # Peta langsung id -> label
+        if data and all(isinstance(v, str) for v in data.values()):
+            return [(str(k).strip(), v) for k, v in data.items()]
+        # Kunci lain yang berisi list objek
+        for v in data.values():
+            if isinstance(v, (list, dict, str)):
+                found = _label_pairs(v, depth + 1)
+                if found:
+                    return found
+    return []
+
+
+def _parse_batch_response(raw_text: Any, expected_ids: set[str]) -> dict[str, str]:
     data = _extract_json_object(raw_text)
-    items = data.get("results", data if isinstance(data, list) else [])
-    if not isinstance(items, list):
-        raise ValueError("JSON output does not contain a list under 'results'.")
+    pairs = _label_pairs(data)
+    if not pairs:
+        raise ValueError("Format JSON tidak dikenali (tidak ada pasangan comment_id-label).")
     parsed: dict[str, str] = {}
-    for entry in items:
-        if not isinstance(entry, dict):
-            continue
-        cid = str(entry.get("comment_id", "")).strip()
-        lbl = normalize_label(entry.get("label"))
+    for cid, raw_label in pairs:
+        lbl = normalize_label(raw_label)
         if cid in expected_ids and lbl in LABELS:
             parsed[cid] = lbl
     return parsed
@@ -219,25 +353,35 @@ def _call_openai_compatible_api(
     user_prompt: str,
     batch_len: int = 20,
     timeout: int = 120,
+    json_mode: bool = True,
 ) -> tuple[str, int]:
     url = _endpoint_url(annotator)
     headers = {
         "Authorization": f"Bearer {annotator['api_key']}",
         "Content-Type": "application/json",
     }
-    max_tokens = min(3500, max(512, batch_len * 50 + 250))
+    max_tokens = min(3500, max(512, batch_len * 25 + 250))  # ID pendek -> output ~15 token/komentar
+    max_tokens += int(annotator.get("extra_output_tokens", 0))  # ruang tambahan untuk model reasoning
     payload: dict[str, Any] = {
         "model": annotator["model"],
         "temperature": 0.0,
         "max_tokens": max_tokens,
-        "response_format": {"type": "json_object"},
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt},
         ],
     }
 
+    extra = dict(annotator.get("extra_params") or {})
+    payload.update(extra)
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
     resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
+    # Parameter tambahan (mis. reasoning_effort) ditolak provider -> kirim ulang tanpa parameter itu
+    if resp.status_code == 400 and extra and any(k in resp.text for k in extra):
+        for k in extra:
+            payload.pop(k, None)
+        resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
     # Fallback bila provider/model menolak response_format=json_object
     if resp.status_code == 400 and "response_format" in resp.text.lower():
         payload.pop("response_format", None)
@@ -248,10 +392,18 @@ def _call_openai_compatible_api(
     if not choices:
         raise RuntimeError(f"API returned no choices: {body}")
     content = choices[0].get("message", {}).get("content", "")
+    if isinstance(content, list):  # sebagian model mengembalikan potongan konten
+        content = "".join(p.get("text", "") if isinstance(p, dict) else str(p) for p in content)
     if not content:
         raise RuntimeError(f"Empty message content from {annotator['name']}: {body}")
     total_tokens = int(body.get("usage", {}).get("total_tokens", 0) or 0)
     return content, total_tokens
+
+
+# Anotator yang keluarannya rusak dalam mode JSON paksa (mis. Llama di Cloudflare kadang mengembalikan
+# '{"results":":[{"}'). Setelah sekali gagal parse, anotator itu dipanggil tanpa response_format
+# dan JSON dibaca dari teks biasa oleh parser yang toleran.
+_NO_JSON_MODE: set[str] = set()
 
 
 def call_llm_batch(
@@ -270,8 +422,12 @@ def call_llm_batch(
     provider = annotator["provider"].lower()
     endpoint = _endpoint_url(annotator)
     model_id = annotator["model"]
-    expected_ids = {item["comment_id"] for item in batch}
-    user_prompt = _build_user_prompt(batch)
+    # comment_id YouTube panjang (26-50 karakter) dan harus diulang di output -> boros output token.
+    # Kirim ID pendek per batch ("1", "2", ...), lalu petakan kembali ke comment_id asli.
+    local_to_real = {str(i): item["comment_id"] for i, item in enumerate(batch, start=1)}
+    local_batch = [{**item, "comment_id": local} for local, item in zip(local_to_real, batch)]
+    expected_ids = set(local_to_real)
+    user_prompt = _build_user_prompt(local_batch)
 
     last_error: Exception | None = None
     last_status: int = 0
@@ -280,12 +436,24 @@ def call_llm_batch(
             if provider == "gemini":
                 raw_text, total_tokens = _call_gemini_api(annotator, user_prompt, batch_len=len(batch))
             elif provider == "openai_compatible":
-                raw_text, total_tokens = _call_openai_compatible_api(annotator, user_prompt, batch_len=len(batch))
+                raw_text, total_tokens = _call_openai_compatible_api(
+                    annotator, user_prompt, batch_len=len(batch),
+                    json_mode=annotator["name"] not in _NO_JSON_MODE and annotator.get("json_mode", True))
             else:
                 raise ValueError(f"Provider tidak dikenal: {provider} (pakai 'gemini' atau 'openai_compatible')")
-            parsed = _parse_batch_response(raw_text, expected_ids)
-            if not parsed:
-                raise ValueError("Tidak ada label valid yang berhasil diparse dari respons LLM.")
+            try:
+                parsed_local = _parse_batch_response(raw_text, expected_ids)
+                if not parsed_local:
+                    raise ValueError("Tidak ada label valid yang berhasil diparse dari respons LLM.")
+            except (ValueError, json.JSONDecodeError) as parse_exc:
+                if provider == "openai_compatible" and annotator["name"] not in _NO_JSON_MODE:
+                    _NO_JSON_MODE.add(annotator["name"])
+                    print(f"  [info] {annotator['name']}: keluaran mode JSON rusak, "
+                          "percobaan berikutnya tanpa response_format (JSON dibaca dari teks).")
+                # Tampilkan potongan respons mentah supaya format yang salah mudah dilihat
+                snippet = re.sub(r"\s+", " ", str(raw_text))[:220]
+                raise ValueError(f"{parse_exc} | potongan respons: {snippet!r}") from parse_exc
+            parsed = {local_to_real[k]: v for k, v in parsed_local.items()}
             return (parsed, total_tokens) if return_usage else parsed
         except requests.HTTPError as exc:
             last_error = exc
@@ -295,10 +463,16 @@ def call_llm_batch(
                 exc.response.text if exc.response is not None else str(exc),
                 annotator.get("api_key", ""),
             )
-            if status in (401, 403):
-                raise RuntimeError(
+            if status in (401, 403) or "organization_restricted" in (detail or "").lower():
+                raise AuthError(
                     f"[{annotator['name']}] Autentikasi gagal (HTTP {status}) | "
                     f"endpoint={endpoint} | model={model_id}\nDetail: {detail}"
+                ) from exc
+            # Cek pesan error LENGKAP (detail di atas dipotong 300 karakter; info "PerDay" Gemini ada di akhir)
+            full_text = exc.response.text if exc.response is not None else str(exc)
+            if status == 429 and _is_daily_quota(exc.response, full_text):
+                raise QuotaExhaustedError(
+                    f"[{annotator['name']}] Kuota harian habis (HTTP 429) | model={model_id}\nDetail: {detail}"
                 ) from exc
             if retry_idx >= max_retries:
                 break
@@ -425,6 +599,9 @@ def annotate_with_llm(
         raise EnvironmentError(
             f"API key untuk Annotator {annotator['id']} ({annotator['name']}) belum diisi di .env."
         )
+    creds = split_credentials(annotator)
+    key_pos = 0
+    annotator = creds[0]
 
     profile = _get_runtime_profile(annotator, batch_size, request_delay)
     eff_batch_size = profile["batch_size"]
@@ -445,15 +622,32 @@ def annotate_with_llm(
         f"  endpoint={endpoint} | concurrency={profile['concurrency']} | "
         f"batch_size={eff_batch_size} | min_delay={eff_min_delay:.1f}s"
         + (f" | tpm_budget={tpm_budget}" if tpm_budget else "")
+        + (f" | kunci API: {len(creds)}" if len(creds) > 1 else "")
         + f"\n  Selesai: {done_before}/{len(df)} | Pending (resume): {pending_before} | Akan diproses: {len(todo_df)}"
     )
+
+    def next_key(reason: Exception) -> bool:
+        """Pindah ke kunci berikutnya. False bila semua kunci sudah dicoba."""
+        nonlocal key_pos, annotator
+        if key_pos + 1 >= len(creds):
+            return False
+        key_pos += 1
+        annotator = creds[key_pos]
+        first_line = str(reason).splitlines()[0]
+        print(f"  [GANTI KUNCI] {first_line}\n  -> Memakai kunci #{annotator['key_index']}/{len(creds)} "
+              f"(endpoint={_endpoint_url(annotator)}).")
+        return True
     if todo_df.empty:
         return full_cache
 
-    records = [
-        {"comment_id": str(row.comment_id), "text": str(row.text_light)[:max_text_chars]}
-        for row in todo_df[["comment_id", "text_light"]].itertuples(index=False)
-    ]
+    records = []
+    for row in todo_df.to_dict("records"):
+        rec = {"comment_id": str(row["comment_id"]), "text": str(row["text_light"])[:max_text_chars]}
+        for key in ("judul_video", "membalas"):  # konteks opsional (--with-context)
+            val = row.get(key)
+            if isinstance(val, str) and val.strip():
+                rec[key] = val.strip()
+        records.append(rec)
 
     total_batches = (len(records) + eff_batch_size - 1) // eff_batch_size
     for idx in range(0, len(records), eff_batch_size):
@@ -461,7 +655,16 @@ def annotate_with_llm(
         batch = records[idx : idx + eff_batch_size]
         t0 = time.monotonic()
         try:
-            parsed, tokens_used = call_llm_batch(annotator, batch, max_retries=5, return_usage=True)
+            while True:
+                try:
+                    parsed, tokens_used = call_llm_batch(annotator, batch, max_retries=5, return_usage=True)
+                    break
+                except (QuotaExhaustedError, AuthError) as exc:
+                    if not next_key(exc):
+                        if isinstance(exc, AuthError):
+                            raise
+                        raise ServiceUnavailableError(f"Semua kunci ({len(creds)}) kuota hariannya habis. "
+                                                      f"{str(exc).splitlines()[0]}") from exc
             full_cache.update(parsed)
 
             # Retry missing items in smaller sub-batch once if LLM skipped any IDs

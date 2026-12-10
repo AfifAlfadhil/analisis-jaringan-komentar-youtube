@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Komentar YouTube Pilpres 2029</title>
+<style>
+/* =========================================================================
+   Dashboard satu layar: setiap tab mengisi tinggi jendela, halaman tidak
+   di-scroll. Grafik mengukur ukuran kartunya lalu menyesuaikan diri.
+   ========================================================================= */
+:root {
+  color-scheme: light;
+  --page: #f3f3f1;
+  --surface: #ffffff;
+  --surface-2: #f6f6f4;
+  --ink: #1c2128;
+  --ink-2: #3d444d;
+  --muted: #646b75;
+  --grid: #e6e6e3;
+  --axis: #c4c7cc;
+  --border: #dcdcd8;
+  --shadow: none;
+  --accent: #1f3a5f;
+  --accent-soft: #e7ecf2;
+  --accent-ink: #1f3a5f;
+  --s1: #1f3a5f; --s2: #c0703c; --s3: #4f7f6a; --s4: #b08d2e;
+  --s5: #8a5a8c; --s6: #3e7ea3; --s7: #a3473f; --s8: #6f7d3a;
+  --other: #a7abb1;
+  --small: #dededb;
+  --edge: #d4d5d2;
+  --pos: #2f5d8c; --neu: #b9bdc3; --neg: #b5473a;
+  --bar: #1f3a5f;
+  --bar-soft: #a9b7c9;
+  --warn: #8a5a00; --warn-bg: #fbf3e2; --warn-border: #e0c27a;
+  --ok: #2f6b48; --ok-bg: #e7f1ea;
+  --serif: Georgia, "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #121417;
+    --surface: #1a1d21;
+    --surface-2: #20242a;
+    --ink: #eceef1;
+    --ink-2: #c6cad1;
+    --muted: #9399a3;
+    --grid: #2b2f35;
+    --axis: #454a52;
+    --border: #30353c;
+    --shadow: none;
+    --accent: #8fb0d6;
+    --accent-soft: #22303f;
+    --accent-ink: #b9cfe8;
+    --s1: #7fa3cf; --s2: #d78a57; --s3: #6fa58c; --s4: #c9a54a;
+    --s5: #b183b3; --s6: #6aa6c8; --s7: #c9665d; --s8: #98a75a;
+    --other: #5e636b;
+    --small: #33373d;
+    --edge: #343840;
+    --pos: #6f9ccc; --neu: #5d6269; --neg: #d0675a;
+    --bar: #7fa3cf;
+    --bar-soft: #3b5675;
+    --warn: #e0c27a; --warn-bg: #2a2416; --warn-border: #7a6430;
+    --ok: #79b994; --ok-bg: #16261d;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--page); color: var(--ink);
+  font: 14.5px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- header */
+header.top {
+  flex: none; height: 64px; display: flex; align-items: center; gap: 24px; padding: 0 24px;
+  background: var(--surface); border-bottom: 3px solid var(--accent);
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo {
+  width: 30px; height: 30px; border-radius: 8px; flex: none; display: grid; place-items: center;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; border-radius: 3px;
+}
+.brand h1 { font-family: var(--serif); font-size: 18px; margin: 0; font-weight: 700; white-space: nowrap; color: var(--accent-ink); }
+.brand p { margin: 0; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand { flex: 0 1 auto; }
+nav.tabs { display: flex; gap: 6px; margin: 0 auto; align-self: flex-end; }
+nav.tabs button {
+  appearance: none; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600;
+  padding: 10px 12px 8px; border-radius: 0; border-bottom: 3px solid transparent; margin-bottom: -3px; cursor: pointer; white-space: nowrap; display: inline-flex; gap: 7px; align-items: center; font-size: 15px;
+}
+nav.tabs button kbd { display: none;
+
+  font: 600 10px ui-monospace, Consolas, monospace; color: var(--muted); border: 1px solid var(--grid);
+  border-radius: 4px; padding: 0 4px; line-height: 15px;
+}
+nav.tabs button:hover { color: var(--ink); }
+nav.tabs button[aria-selected="true"] { color: var(--accent-ink); border-bottom-color: var(--accent); }
+nav.tabs button[aria-selected="true"] kbd { color: var(--accent-ink); border-color: transparent; }
+.meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+  padding: 3px 8px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border);
+}
+.badge.soft { font-weight: 600; letter-spacing: 0; padding: 1px 8px; font-size: 12px; border-radius: 3px; }
+button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------------------------------------------------------------- layout */
+main { flex: 1; min-height: 0; padding: 18px 24px 20px; }
+.page { display: none; height: 100%; min-height: 0; gap: 18px; }
+.page.active { display: grid; }
+.col { display: flex; flex-direction: column; gap: 18px; min-height: 0; min-width: 0; }
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 4px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; min-height: 0; min-width: 0; padding: 16px 20px;
+}
+.card.grow { flex: 1; }
+.card-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--grid); flex: none; min-height: 30px; }
+.card-h .t { min-width: 0; }
+.card-h h3 { margin: 0; font-family: var(--serif); font-size: 18px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-h .csub { color: var(--muted); font-size: 13px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-h .tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.card-b { flex: 1; min-height: 0; min-width: 0; position: relative; overflow: hidden; }
+.card-b.scroll { overflow: auto; }
+.cap { color: var(--muted); font-size: 12.5px; flex: none; margin-top: 8px; }
+
+/* Tata letak tiap tab (kolom × baris) */
+#p-ringkasan.active { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto; }
+#p-ringkasan .kpi-card, #p-ringkasan .findings { grid-column: 1 / -1; }
+#p-jaringan.active { grid-template-columns: minmax(0, 1.75fr) minmax(330px, 1fr); grid-template-rows: minmax(0, 1fr); }
+#p-isu.active { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: minmax(0, 1fr); }
+#p-komunitas.active { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr); grid-template-rows: auto minmax(0, 1fr); }
+#p-komunitas .comm-head { grid-column: 1 / -1; }
+#p-perbandingan.active { grid-template-columns: minmax(0, 1fr) minmax(360px, 0.5fr); grid-template-rows: minmax(0, 1fr); }
+#p-sentimen.active { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); }
+#p-sentimen .ann-card { grid-column: 1 / -1; }
+
+/* ---------------------------------------------------------------- KPI */
+.kpis { display: flex; align-items: stretch; }
+.kpi { flex: 1; padding: 0 22px; border-left: 1px solid var(--grid); min-width: 0; }
+.kpi:first-child { padding-left: 2px; border-left: 0; }
+.kpi .v { font-family: var(--serif); color: var(--accent-ink); font-size: 30px; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .l { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { border-top: 1px solid var(--grid); padding: 8px 2px 4px; min-width: 0; }
+.tile .v { font-family: var(--serif); font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .l { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meter { height: 6px; border-radius: 3px; background: var(--grid); overflow: hidden; margin-top: 6px; }
+.meter > div { height: 100%; background: var(--bar); border-radius: 3px; }
+
+/* ---------------------------------------------------------------- temuan */
+.findings .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.finding { display: flex; gap: 8px; align-items: baseline; padding: 0; }
+.finding b { flex: none; font-weight: 700; color: var(--ink); font-size: 14px; }
+.finding p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------------------------------------------------------------- kontrol */
+select {
+  font: inherit; font-size: 13.5px; color: var(--ink); background: var(--surface); border: 1px solid var(--axis);
+  border-radius: 3px; padding: 4px 8px; max-width: 220px;
+}
+label.chk { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; cursor: pointer; white-space: nowrap; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 3px; overflow: hidden; }
+.seg button { appearance: none; border: 0; border-left: 1px solid var(--axis); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.iconbtn { appearance: none; border: 1px solid var(--axis); background: var(--surface); color: var(--ink-2); border-radius: 3px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; line-height: 1; }
+.iconbtn:disabled { opacity: 0.35; cursor: default; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+.legend i.dot { border-radius: 50%; }
+.chips { display: flex; flex-wrap: wrap; gap: 0; }
+.chip { color: var(--ink-2); font-size: 14px; white-space: nowrap; }
+.chip:not(:last-child)::after { content: ","; margin-right: 6px; }
+
+/* ---------------------------------------------------------------- SVG / tabel */
+svg { display: block; }
+svg text { fill: var(--ink-2); font-size: 13px; }
+svg text.val { fill: var(--ink); font-variant-numeric: tabular-nums; }
+svg text.muted { fill: var(--muted); }
+svg .hit { fill: transparent; cursor: default; }
+svg .hit.click { cursor: pointer; }
+svg .mark:hover { filter: brightness(1.1); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--grid); }
+th { position: sticky; top: 0; background: var(--surface); color: var(--muted); font-weight: 600; white-space: nowrap; font-size: 13px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0; }
+
+/* ---------------------------------------------------------------- komentar */
+.cm-list { flex: 1; min-height: 0; overflow: hidden; }
+.cm { border-bottom: 1px solid var(--grid); padding: 10px 0; }
+.cm:last-child { border-bottom: 0; }
+.cm p { margin: 0 0 4px; font-size: 15px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cm .m { font-size: 12.5px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 4px; }
+.pill i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.pager { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 8px; color: var(--muted); font-size: 13px; }
+
+/* ---------------------------------------------------------------- status kosong */
+.es { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; padding: 10px; color: var(--muted); }
+.es .ic { width: 38px; height: 38px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; }
+.es b { color: var(--ink); font-size: 15px; }
+.es p { margin: 0; font-size: 13.5px; max-width: 340px; }
+.es code { font: 11.5px ui-monospace, Consolas, monospace; background: var(--surface-2); color: var(--ink-2); padding: 3px 8px; border-radius: 6px; }
+.empty { color: var(--muted); font-size: 12px; padding: 6px 0; }
+
+/* ---------------------------------------------------------------- tooltip */
+.tip {
+  position: fixed; z-index: 50; pointer-events: none; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--border); border-radius: 3px; padding: 8px 12px; font-size: 13.5px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16); max-width: 320px;
+}
+.tip .t { color: var(--muted); margin-bottom: 3px; }
+.tip .r { display: flex; align-items: baseline; gap: 6px; }
+.tip .r b { font-variant-numeric: tabular-nums; }
+.tip .r i { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+/* Layar kecil (HP / jendela sangat pendek): kembali ke tata letak bisa-scroll */
+@media (max-width: 1000px), (max-height: 560px) {
+  html, body { height: auto; }
+  body { overflow: auto; }
+  header.top { height: auto; flex-wrap: wrap; padding: 10px 16px; gap: 8px; }
+  nav.tabs { margin: 0; overflow-x: auto; max-width: 100%; }
+  nav.tabs kbd { display: none; }
+  main { padding: 12px 16px; }
+  .page.active { display: flex; flex-direction: column; height: auto; }
+  .card.fixed, .col > .card.grow, .page > .card:not(.auto) { min-height: 380px; }
+  .kpis { flex-wrap: wrap; row-gap: 10px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div style="min-width:0"><h1>Pilpres 2029 di Komentar YouTube</h1><p>Jaringan, isu, dan sentimen · Sains Data UNS</p></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Halaman">
+    <button role="tab" data-page="ringkasan" aria-selected="true"><kbd>1</kbd>Ringkasan</button>
+    <button role="tab" data-page="jaringan" aria-selected="false"><kbd>2</kbd>Jaringan</button>
+    <button role="tab" data-page="isu" aria-selected="false"><kbd>3</kbd>Isu &amp; tokoh</button>
+    <button role="tab" data-page="komunitas" aria-selected="false"><kbd>4</kbd>Komunitas</button>
+    <button role="tab" data-page="perbandingan" aria-selected="false"><kbd>5</kbd>Perbandingan</button>
+    <button role="tab" data-page="sentimen" aria-selected="false"><kbd>6</kbd>Sentimen</button>
+  </nav>
+  <div class="meta"><span>Diperbarui <span id="gen"></span></span></div>
+</header>
+<main>
+  <section class="page active" id="p-ringkasan" role="tabpanel"></section>
+  <section class="page" id="p-jaringan" role="tabpanel"></section>
+  <section class="page" id="p-isu" role="tabpanel"></section>
+  <section class="page" id="p-komunitas" role="tabpanel"></section>
+  <section class="page" id="p-perbandingan" role="tabpanel"></section>
+  <section class="page" id="p-sentimen" role="tabpanel"></section>
+</main>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+
+<!-- Data disisipkan oleh scripts/build_dashboard.py -->
+<script type="application/json" id="data">__DASHBOARD_DATA__</script>
+<script>
+"use strict";
+/**
+ * Ambil data dashboard yang disisipkan oleh build_dashboard.py.
+ * Kalau template ini dibuka langsung (penanda belum diganti), tampilkan petunjuk, bukan error.
+ */
+function loadData() {
+  const raw = document.getElementById("data").textContent.trim();
+  if (!raw.startsWith("__")) return JSON.parse(raw);
+  document.querySelector("main").innerHTML =
+    '<div class="card" style="max-width:640px;margin:40px auto;padding:24px 28px;line-height:1.6">' +
+    '<h3 style="margin:0 0 8px;font-size:16px">Ini file template, belum berisi data</h3>' +
+    '<p style="margin:0 0 12px;color:var(--ink-2)">File <code>src/dashboard/template.html</code> hanya cetakan. ' +
+    'Jalankan <code>python scripts/build_dashboard.py</code>, lalu buka <code>outputs/dashboard.html</code>.</p></div>';
+  throw new Error("Template dibuka tanpa data. Buka outputs/dashboard.html.");
+}
+const D = loadData();
+const SMALL = D.labels.small, NONE = D.labels.none;
+const LABELS = ["positif", "netral", "negatif"];
+const SENT_VAR = { positif: "--pos", netral: "--neu", negatif: "--neg" };
+const DARK = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+// ---------------------------------------------------------------- format
+const nf = (d = 0) => new Intl.NumberFormat("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fInt = (x) => x == null || Number.isNaN(+x) ? "–" : nf(0).format(x);
+const fNum = (x, d = 2) => x == null || Number.isNaN(+x) ? "–" : nf(d).format(x);
+const fPct = (x, d = 0) => x == null || Number.isNaN(+x) ? "–" : nf(d).format(x * 100) + "%";
+const fP = (p) => p == null ? "–" : (p < 0.001 ? "< 0,001" : nf(3).format(p));
+const fCompact = (x) => x == null ? "–" : x >= 10000 ? nf(1).format(x / 1000) + " rb" : fInt(x);
+const communityOrder = (ids) => {
+  const s = [...new Set(ids)].filter(Boolean);
+  const main = s.filter((i) => i !== SMALL && i !== NONE).sort();
+  return main.concat([SMALL, NONE].filter((i) => s.includes(i)));
+};
+const commName = (c) => c === SMALL ? "kecil" : c === NONE ? "tanpa interaksi" : c;
+const commShort = (c) => c === SMALL ? "kecil" : c === NONE ? "tanpa int." : c;
+/** Nama pendek tokoh untuk kolom sempit: singkatan dalam kurung, atau kata pertama. */
+const shortName = (e) => {
+  const m = String(e).match(/\(([^)]+)\)/);
+  if (m) return m[1];
+  return String(e).split(/\s+/)[0];
+};
+
+// ---------------------------------------------------------------- DOM
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) {
+    if (k == null || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function s(tag, attrs, text) {
+  const el = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null) el.setAttribute(k, v);
+  if (text != null) el.textContent = text;
+  return el;
+}
+/** Kartu: kembalikan {card, body, tools}. opt.cls menambah kelas, opt.scroll membuat isi bisa di-scroll di dalam kartu. */
+function card(parent, title, sub, opt = {}) {
+  const tools = h("div", { class: "tools" });
+  const body = h("div", { class: "card-b" + (opt.scroll ? " scroll" : "") });
+  const head = title || sub ? h("div", { class: "card-h" },
+    h("div", { class: "t" }, title ? h("h3", {}, title) : null, sub ? h("div", { class: "csub" }, sub) : null), tools) : null;
+  const c = h("div", { class: "card " + (opt.cls || "") }, head, body);
+  parent.append(c);
+  return { card: c, body, tools };
+}
+function legend(items) {
+  return h("div", { class: "legend" }, items.map(([color, label, dot]) =>
+    h("span", {}, h("i", { class: dot ? "dot" : null, style: `background:${color}` }), label)));
+}
+function seg(options, value, onChange) {
+  const g = h("div", { class: "seg", role: "group" });
+  options.forEach(([k, l]) => {
+    const b = h("button", { type: "button", "aria-pressed": String(k === value) }, l);
+    b.addEventListener("click", () => {
+      g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      onChange(k);
+    });
+    g.append(b);
+  });
+  return g;
+}
+const ICON_WAIT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+/** Status kosong yang rapi untuk bagian yang datanya belum ada. */
+function emptyState(el, title, text, cmd) {
+  const ic = h("div", { class: "ic" }); ic.innerHTML = ICON_WAIT;
+  el.append(h("div", { class: "es" }, ic, h("b", {}, title), text ? h("p", {}, text) : null, cmd ? h("code", {}, cmd) : null));
+}
+/** Jalankan fungsi gambar setelah layout selesai, supaya ukuran kartu sudah diketahui. */
+const later = (fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+
+// ---------------------------------------------------------------- tooltip
+const tip = document.getElementById("tip");
+function showTip(evt, title, rows) {
+  tip.replaceChildren();
+  if (title) tip.append(h("div", { class: "t" }, title));
+  for (const [value, label, color] of rows) {
+    tip.append(h("div", { class: "r" }, color ? h("i", { style: `background:${color}` }) : null, h("b", {}, value), h("span", {}, label)));
+  }
+  tip.hidden = false;
+  moveTip(evt);
+}
+function moveTip(evt) {
+  const pad = 14, r = tip.getBoundingClientRect();
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = evt.clientY - r.height - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => { tip.hidden = true; };
+function bindTip(el, title, rows) {
+  el.addEventListener("pointerenter", (e) => showTip(e, title, typeof rows === "function" ? rows() : rows));
+  el.addEventListener("pointermove", moveTip);
+  el.addEventListener("pointerleave", hideTip);
+  el.addEventListener("focus", () => { const b = el.getBoundingClientRect(); showTip({ clientX: b.right, clientY: b.top }, title, typeof rows === "function" ? rows() : rows); });
+  el.addEventListener("blur", hideTip);
+}
+
+// ---------------------------------------------------------------- tabel
+function table(parent, cols, rows) {
+  const thead = h("thead", {}, h("tr", {}, cols.map((c) => h("th", { class: c.num ? "num" : null, scope: "col" }, c.label))));
+  const tbody = h("tbody", {}, rows.map((row) => h("tr", {}, cols.map((c) =>
+    h("td", { class: c.num ? "num" : null }, c.fmt ? c.fmt(row[c.key], row) : (row[c.key] ?? ""))))));
+  parent.append(h("table", {}, thead, tbody));
+}
+
+// ---------------------------------------------------------------- grafik
+function truncate(text, maxChars) {
+  text = String(text);
+  return text.length > maxChars ? text.slice(0, Math.max(1, maxChars - 1)) + "…" : text;
+}
+function roundEndPath(x, y, w, hgt, r) {
+  r = Math.min(r, w, hgt / 2);
+  if (w <= 0) return "";
+  return `M${x},${y}h${w - r}a${r},${r} 0 0 1 ${r},${r}v${hgt - 2 * r}a${r},${r} 0 0 1 ${-r},${r}h${-(w - r)}z`;
+}
+/** Hitung tinggi baris agar n baris pas di tinggi H. Bila tidak muat, baris dipotong. */
+function fitRows(n, H, minRow, maxRow) {
+  let shown = n, more = 0;
+  if (n * minRow > H) { shown = Math.max(1, Math.floor((H - 16) / minRow)); more = n - shown; }
+  const rowH = Math.min(maxRow, (H - (more ? 16 : 0)) / shown);
+  return { shown, more, rowH };
+}
+/** Bar horizontal yang mengisi elemen `el`. rows: {label, value, color?, tip?}. */
+function hbar(el, rows, opt = {}) {
+  el.replaceChildren();
+  if (!rows.length) { el.append(h("div", { class: "empty" }, "Tidak ada data.")); return; }
+  const W = el.clientWidth, H = el.clientHeight;
+  const { shown, more, rowH } = fitRows(rows.length, H, opt.minRow || 26, opt.maxRow || 38);
+  rows = rows.slice(0, shown);
+  const fs = rowH < 30 ? 13 : 14;
+  const labelW = Math.min(opt.labelW || 190, W * 0.5);
+  const valW = opt.valW || 60, plotW = Math.max(20, W - labelW - valW - 6);
+  const barH = Math.max(10, Math.min(22, rowH * 0.62));
+  const max = opt.max || Math.max(...rows.map((r) => r.value)) || 1;
+  const svg = s("svg", { width: W, height: rows.length * rowH + (more ? 16 : 0), role: "img", "aria-label": opt.aria || "Grafik batang" });
+  const maxChars = Math.floor((labelW - 10) / (fs * 0.6));
+  rows.forEach((r, i) => {
+    const y = i * rowH, sel = opt.selected != null && opt.selected === r.key;
+    const lbl = s("text", { x: labelW - 8, y: y + rowH / 2 + fs * 0.35, "text-anchor": "end",
+      style: `font-size:${fs}px;${sel ? "font-weight:700;fill:var(--ink)" : ""}` }, truncate(r.label, maxChars));
+    const w = Math.max(0, (r.value / max) * plotW);
+    const bar = s("path", { d: roundEndPath(labelW, y + (rowH - barH) / 2, Math.max(w, r.value > 0 ? 2 : 0), barH, 3),
+      fill: r.color || (opt.selected != null && !sel ? "var(--bar-soft)" : "var(--bar)"), class: "mark" });
+    const val = s("text", { x: labelW + w + 5, y: y + rowH / 2 + fs * 0.35, class: "val", style: `font-size:${fs}px;font-weight:600` }, (opt.fmt || fInt)(r.value));
+    const hit = s("rect", { x: 0, y, width: W, height: rowH, class: "hit" + (opt.onClick ? " click" : ""), tabindex: 0 });
+    bindTip(hit, r.label, r.tip || [[(opt.fmt || fInt)(r.value), opt.unit || ""]]);
+    if (opt.onClick) {
+      hit.addEventListener("click", () => opt.onClick(r));
+      hit.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); opt.onClick(r); } });
+    }
+    svg.append(lbl, bar, val, hit);
+  });
+  svg.append(s("line", { x1: labelW, x2: labelW, y1: 0, y2: rows.length * rowH, stroke: "var(--axis)", "stroke-width": 1 }));
+  if (more) svg.append(s("text", { x: labelW, y: rows.length * rowH + 12, class: "muted", style: "font-size:11px" }, `+${more} lainnya`));
+  el.append(svg);
+}
+/** Bar 100% bertumpuk (sentimen). rows: {label, n, parts:{positif,netral,negatif}} */
+function stacked(el, rows, opt = {}) {
+  el.replaceChildren();
+  if (!rows.length) { el.append(h("div", { class: "empty" }, "Tidak ada data.")); return; }
+  const W = el.clientWidth, H = el.clientHeight - (opt.legend === false ? 0 : 28);
+  if (opt.legend !== false) el.append(h("div", { style: "height:28px" }, legend(LABELS.map((l) => [`var(${SENT_VAR[l]})`, l]))));
+  const { shown, more, rowH } = fitRows(rows.length, H, opt.minRow || 24, opt.maxRow || 36);
+  rows = rows.slice(0, shown);
+  const fs = rowH < 28 ? 12.5 : 13.5;
+  const labelW = Math.min(opt.labelW || 170, W * 0.42);
+  const plotW = W - labelW - 2, barH = Math.max(12, Math.min(24, rowH * 0.7)), gap = 2;
+  const svg = s("svg", { width: W, height: rows.length * rowH + (more ? 16 : 0), role: "img", "aria-label": opt.aria || "Proporsi sentimen" });
+  const maxChars = Math.floor((labelW - 10) / (fs * 0.6));
+  rows.forEach((r, i) => {
+    const y = i * rowH + (rowH - barH) / 2;
+    svg.append(s("text", { x: labelW - 8, y: i * rowH + rowH / 2 + fs * 0.35, "text-anchor": "end", style: `font-size:${fs}px` }, truncate(r.label, maxChars)));
+    const present = LABELS.filter((l) => (r.parts[l] || 0) > 0);
+    let x = labelW;
+    present.forEach((l, j) => {
+      const share = r.parts[l], full = share * plotW;
+      const w = Math.max(0, full - (j < present.length - 1 ? gap : 0));
+      const last = j === present.length - 1, first = j === 0;
+      const seg = (last || first) && present.length > 1
+        ? s("rect", { x, y, width: w, height: barH, rx: 3, fill: `var(${SENT_VAR[l]})`, class: "mark" })
+        : s("rect", { x, y, width: w, height: barH, rx: present.length === 1 ? 3 : 0, fill: `var(${SENT_VAR[l]})`, class: "mark" });
+      svg.append(seg);
+      const text = fPct(share);
+      if (w >= text.length * 7.4 + 10 && barH >= 14) {
+        svg.append(s("text", { x: x + 6, y: y + barH / 2 + 4.3, style: `fill:${l === "netral" ? (DARK ? "#fff" : "#1c2128") : "#fff"};font-size:12px;pointer-events:none` }, text));
+      }
+      x += full;
+    });
+    const hit = s("rect", { x: 0, y: i * rowH, width: W, height: rowH, class: "hit", tabindex: 0 });
+    bindTip(hit, r.label + (r.n != null ? ` · n = ${fInt(r.n)}` : ""), LABELS.map((k) => [fPct(r.parts[k] || 0, 1), k, `var(${SENT_VAR[k]})`]));
+    svg.append(hit);
+  });
+  if (more) svg.append(s("text", { x: labelW, y: rows.length * rowH + 12, class: "muted", style: "font-size:11px" }, `+${more} lainnya`));
+  el.append(svg);
+}
+/** Donut proporsi sentimen dengan legenda di samping. */
+function donut(el, parts, opt = {}) {
+  el.replaceChildren();
+  const W = el.clientWidth, H = el.clientHeight;
+  const side = W > H * 1.5;
+  const size = Math.max(80, Math.min(side ? H - 8 : H - 118, side ? W * 0.55 : W, 220));
+  const r = size / 2, th = Math.max(14, size * 0.17), cx = r, cy = r;
+  const svg = s("svg", { width: size, height: size, role: "img", "aria-label": "Proporsi sentimen" });
+  let a0 = -Math.PI / 2;
+  const gap = 0.025;
+  LABELS.forEach((l) => {
+    const v = parts[l] || 0;
+    if (v <= 0) return;
+    const a1 = a0 + v * Math.PI * 2;
+    const s0 = a0 + gap / 2, s1 = Math.max(s0, a1 - gap / 2), large = s1 - s0 > Math.PI ? 1 : 0;
+    const ro = r, ri = r - th;
+    const p = `M${cx + ro * Math.cos(s0)},${cy + ro * Math.sin(s0)}A${ro},${ro} 0 ${large} 1 ${cx + ro * Math.cos(s1)},${cy + ro * Math.sin(s1)}`
+      + `L${cx + ri * Math.cos(s1)},${cy + ri * Math.sin(s1)}A${ri},${ri} 0 ${large} 0 ${cx + ri * Math.cos(s0)},${cy + ri * Math.sin(s0)}Z`;
+    const path = s("path", { d: p, fill: `var(${SENT_VAR[l]})`, class: "mark", tabindex: 0 });
+    bindTip(path, l, [[fPct(v, 1), "komentar"]]);
+    svg.append(path);
+    a0 = a1;
+  });
+  const top = LABELS.slice().sort((a, b) => (parts[b] || 0) - (parts[a] || 0))[0];
+  svg.append(s("text", { x: cx, y: cy + 2, "text-anchor": "middle", class: "val", style: `font-size:${Math.round(size * 0.15)}px;font-weight:700` }, fPct(parts[top])));
+  svg.append(s("text", { x: cx, y: cy + size * 0.13, "text-anchor": "middle", class: "muted", style: "font-size:13.5px" }, top));
+  const leg = h("div", { style: "display:grid;gap:8px;font-size:14.5px" }, LABELS.map((l) =>
+    h("div", { style: "display:flex;align-items:center;gap:8px" }, h("i", { style: `width:10px;height:10px;border-radius:3px;background:var(${SENT_VAR[l]})` }),
+      h("span", { style: "min-width:56px;color:var(--ink-2)" }, l), h("b", { style: "font-variant-numeric:tabular-nums" }, fPct(parts[l], 1)))));
+  el.append(h("div", { style: `height:100%;display:flex;${side ? "" : "flex-direction:column;"}align-items:center;justify-content:center;gap:${side ? 22 : 10}px` }, svg, leg));
+}
+// ramp warna
+function hexToRgb(hx) { const n = parseInt(hx.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function rampColor(stops, t) {
+  t = Math.max(0, Math.min(1, t));
+  const p = t * (stops.length - 1), i = Math.min(Math.floor(p), stops.length - 2), f = p - i;
+  const a = hexToRgb(stops[i]), b = hexToRgb(stops[i + 1]);
+  return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`;
+}
+const lum = (rgb) => { const [r, g, b] = rgb.match(/\d+/g).map(Number); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+const SEQ = DARK ? ["#1f2630", "#0e3d7e", "#1757ac", "#2370cd", "#338ced", "#6aabf1", "#9dc8f7", "#cce3fd"]
+                 : ["#f3f7fc", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"];
+// Residual memakai ungu–oranye supaya tidak tertukar dengan warna sentimen (biru = positif, merah = negatif)
+const DIV_NEG = DARK ? ["#33343a", "#4a3a8f", "#7a63e6", "#b3a6f5"] : ["#f0f0f2", "#c9bff5", "#7a63e6", "#3f2d99"];
+const DIV_POS = DARK ? ["#33343a", "#8a4314", "#e76624", "#f6ad7f"] : ["#f0f0f2", "#f9c9a3", "#f47230", "#a8460f"];
+/** Bagi label menjadi maksimal 2 baris untuk judul kolom sempit. */
+function wrap2(text, maxChars) {
+  const words = String(text).split(/\s+/);
+  if (String(text).length <= maxChars || words.length === 1) return [truncate(text, maxChars + 1)];
+  let a = "", i = 0;
+  while (i < words.length && (a + " " + words[i]).trim().length <= maxChars) { a = (a + " " + words[i]).trim(); i++; }
+  if (!a) { a = words[0]; i = 1; }
+  return [a, truncate(words.slice(i).join(" "), maxChars)];
+}
+/** Heatmap SVG yang mengisi `el`. opt.kind = "seq" | "div". */
+function heatmap(el, rowKeys, colKeys, get, opt = {}) {
+  el.replaceChildren();
+  const W = el.clientWidth, H = el.clientHeight;
+  const labelW = Math.min(opt.labelW || 170, W * 0.3), headH = 38, scaleH = 26;
+  const cellW = Math.min(opt.maxCellW || 72, (W - labelW) / colKeys.length);
+  const { shown, more, rowH } = fitRows(rowKeys.length, H - headH - scaleH, 18, opt.maxCellH || 36);
+  rowKeys = rowKeys.slice(0, shown);
+  const vals = [];
+  rowKeys.forEach((r) => colKeys.forEach((c) => { const v = get(r, c); if (v != null) vals.push(v); }));
+  const max = opt.max || Math.max(...vals.map(Math.abs), 1e-9);
+  const color = (v) => {
+    if (v == null) return DARK ? "#202227" : "#f4f5f7";
+    if (opt.kind === "div") return rampColor(v >= 0 ? DIV_POS : DIV_NEG, Math.abs(v) / max);
+    return rampColor(SEQ, v / max);
+  };
+  const svg = s("svg", { width: W, height: headH + rowKeys.length * rowH + (more ? 14 : 0) + scaleH, role: "img", "aria-label": opt.aria || "Heatmap" });
+  const fs = cellW < 40 || rowH < 22 ? 11.5 : 12.5;
+  const colChars = Math.max(3, Math.floor((cellW - 4) / 7));
+  colKeys.forEach((c, j) => {
+    const lines = wrap2(opt.colLabel ? opt.colLabel(c) : c, colChars);
+    const x = labelW + j * cellW + cellW / 2;
+    const t = s("text", { x, y: headH - 7 - (lines.length - 1) * 13, "text-anchor": "middle", style: "font-size:12px" });
+    lines.forEach((ln, k) => t.append(s("tspan", { x, dy: k ? 13 : 0 }, ln)));
+    t.append(s("title", {}, opt.colTitle ? opt.colTitle(c) : c));
+    svg.append(t);
+  });
+  const rowChars = Math.floor((labelW - 12) / 7.4);
+  rowKeys.forEach((r, i) => {
+    const y = headH + i * rowH;
+    const rl = opt.rowLabel ? opt.rowLabel(r) : r;
+    svg.append(s("text", { x: labelW - 8, y: y + rowH / 2 + 4, "text-anchor": "end", style: `font-size:${rowH < 24 ? 12.5 : 13.5}px` }, truncate(rl, rowChars)));
+    colKeys.forEach((c, j) => {
+      const v = get(r, c), bg = color(v);
+      const rect = s("rect", { x: labelW + j * cellW + 1, y: y + 1, width: Math.max(1, cellW - 2), height: Math.max(1, rowH - 2), rx: 2, fill: bg, tabindex: 0 });
+      bindTip(rect, `${rl} × ${opt.colTitle ? opt.colTitle(c) : c}`,
+        [[v == null ? "–" : opt.fmt(v), opt.unit || ""]].concat(opt.extra ? opt.extra(r, c) : []));
+      rect.addEventListener("pointerenter", () => rect.setAttribute("stroke", "var(--ink)"));
+      rect.addEventListener("pointerleave", () => rect.removeAttribute("stroke"));
+      svg.append(rect);
+      if (v != null && (opt.showIf ? opt.showIf(v) : true) && cellW >= 24 && rowH >= 13) {
+        svg.append(s("text", { x: labelW + j * cellW + cellW / 2, y: y + rowH / 2 + fs * 0.36, "text-anchor": "middle",
+          style: `font-size:${fs}px;pointer-events:none;font-variant-numeric:tabular-nums;fill:${lum(bg) < 0.55 ? "#ffffff" : "#16181d"}` }, opt.fmt(v)));
+      }
+    });
+  });
+  let y0 = headH + rowKeys.length * rowH;
+  if (more) { svg.append(s("text", { x: labelW, y: y0 + 11, class: "muted", style: "font-size:11px" }, `+${more} baris lainnya`)); y0 += 14; }
+  // skala warna
+  const gid = "g" + Math.random().toString(36).slice(2, 8);
+  const stops = opt.kind === "div" ? DIV_NEG.slice().reverse().concat(DIV_POS.slice(1)) : SEQ;
+  const grad = s("linearGradient", { id: gid });
+  stops.forEach((c, k) => grad.append(s("stop", { offset: k / (stops.length - 1), "stop-color": c })));
+  const defs = s("defs"); defs.append(grad); svg.append(defs);
+  const sy = y0 + 8;
+  svg.append(s("text", { x: labelW, y: sy + 8, class: "muted", style: "font-size:10.5px", "text-anchor": "end" }, opt.kind === "div" ? (opt.lowLabel || "lebih sedikit") + " " : opt.fmt(0) + " "));
+  svg.append(s("rect", { x: labelW + 4, y: sy, width: 130, height: 8, rx: 4, fill: `url(#${gid})` }));
+  svg.append(s("text", { x: labelW + 140, y: sy + 8, class: "muted", style: "font-size:10.5px" }, opt.kind === "div" ? (opt.highLabel || "lebih banyak") : opt.fmt(max)));
+  if (opt.note) svg.append(s("text", { x: labelW + (opt.kind === "div" ? 240 : 190), y: sy + 8, class: "muted", style: "font-size:10.5px" }, opt.note));
+  el.append(svg);
+}
+/** Daftar dengan halaman otomatis: isi sebanyak yang muat di kartu, lalu tombol ‹ ›. */
+function pagedList(el, items, renderItem, emptyText) {
+  el.replaceChildren();
+  el.style.display = "flex"; el.style.flexDirection = "column";
+  const list = h("div", { class: "cm-list" });
+  const info = h("span"), prev = h("button", { class: "iconbtn", type: "button", "aria-label": "Sebelumnya" }, "‹"),
+    next = h("button", { class: "iconbtn", type: "button", "aria-label": "Berikutnya" }, "›");
+  el.append(list, h("div", { class: "pager" }, info, prev, next));
+  if (!items.length) { list.append(h("div", { class: "empty" }, emptyText || "Tidak ada data.")); prev.disabled = next.disabled = true; return; }
+  const pages = [];
+  let start = 0;
+  while (start < items.length) {
+    list.replaceChildren();
+    let i = start;
+    while (i < items.length) {
+      const node = renderItem(items[i]);
+      list.append(node);
+      if (list.scrollHeight > list.clientHeight + 1 && i > start) { node.remove(); break; }
+      i++;
+    }
+    pages.push([start, i]);
+    start = i;
+  }
+  let p = 0;
+  const show = () => {
+    list.replaceChildren(...items.slice(pages[p][0], pages[p][1]).map(renderItem));
+    info.textContent = `${pages[p][0] + 1}–${pages[p][1]} dari ${items.length}`;
+    prev.disabled = p === 0; next.disabled = p === pages.length - 1;
+  };
+  prev.addEventListener("click", () => { if (p > 0) { p--; show(); } });
+  next.addEventListener("click", () => { if (p < pages.length - 1) { p++; show(); } });
+  show();
+}
+
+// ---------------------------------------------------------------- data helpers
+const T = D.topics || {}, S = D.sentiment || {}, N = D.network || {}, A = D.annotation || {};
+const topicsReal = (T.topics || []).filter((t) => t.topic !== -1).sort((x, y) => y.n_comments - x.n_comments);
+const topicOutlier = (T.topics || []).find((t) => t.topic === -1);
+const topicLabel = Object.fromEntries((T.topics || []).map((t) => [t.topic, t.label]));
+const COLORED = communityOrder((N.community_stats || []).map((c) => c.community_id)).filter((c) => c !== SMALL && c !== NONE).slice(0, 8);
+const commColor = (c) => {
+  const i = COLORED.indexOf(c);
+  if (i >= 0) return `var(--s${i + 1})`;
+  return c === SMALL ? "var(--small)" : "var(--other)";
+};
+const sentParts = (r, suffix = "") => Object.fromEntries(LABELS.map((l) => [l, r[`share_${l}${suffix}`]]));
+function annotationProgress() {
+  const ann = A.annotators || [], target = A.target || 0;
+  const done = ann.length ? Math.min(...ann.map((a) => a.n_done)) : 0;
+  return { done, target, share: target ? done / target : 0 };
+}
+/** Kotak "sentimen belum tersedia" lengkap dengan progres anotasi. */
+function sentimentPending(el) {
+  const p = annotationProgress();
+  emptyState(el, "Sentimen menunggu anotasi 3 LLM",
+    p.target ? `Progres anotator paling lambat: ${fInt(p.done)} dari ${fInt(p.target)} komentar (${fPct(p.share, 1)}).` : (S.reason || ""),
+    "python scripts/run_all.py --from 8");
+}
+function baselineBadge(tools) {
+  if (S.available && S.baseline) tools.append(h("span", { class: "badge soft", title: "Label sementara dari baseline leksikon, belum hasil anotasi 3 LLM" + (S.eval && S.eval.accuracy != null ? ` (akurasi vs label manual ${fPct(S.eval.accuracy, 1)})` : "") }, "leksikon"));
+}
+
+// ---------------------------------------------------------------- halaman
+const PAGES = {};
+
+PAGES.ringkasan = (root) => {
+  const o = D.overview || {};
+  const k = card(root, null, null, { cls: "kpi-card auto" });
+  k.body.append(h("div", { class: "kpis" }, [
+    [fInt(o.n_videos), "Video"], [fInt(o.n_comments), "Komentar dianalisis"], [fInt(o.n_authors), "Akun berkomentar"],
+    [fInt(o.n_edges), "Relasi balasan"], [fInt(o.n_communities_min_size), "Komunitas utama (≥ 20 akun)"],
+  ].map(([v, l]) => h("div", { class: "kpi" }, h("div", { class: "v" }, v), h("div", { class: "l" }, l)))));
+
+  const a = card(root, "Topik terbesar", "8 topik dengan komentar terbanyak (BERTopic)");
+  later(() => hbar(a.body, topicsReal.slice(0, 8).map((t) => ({ label: t.label, value: t.n_comments,
+    tip: [[fInt(t.n_comments), "komentar"], [fPct(t.share_comments, 1), "dari semua komentar"], [t.keywords || "", ""]] })), { labelW: 210, aria: "Topik terbesar" }));
+  if (topicOutlier) a.card.append(h("div", { class: "cap" }, `Outlier (tidak masuk topik): ${fInt(topicOutlier.n_comments)} komentar (${fPct(topicOutlier.share_comments, 1)})`));
+
+  const b = card(root, "Tokoh paling sering disebut", "8 tokoh teratas, % dari seluruh komentar");
+  later(() => hbar(b.body, (T.entity_overall || []).slice(0, 8).map((e) => ({ label: e.entity, value: e.share_comments,
+    tip: [[fPct(e.share_comments, 1), "komentar"], [fInt(e.n_comments), "komentar"], [fInt(e.n_authors), "akun"]] })),
+    { fmt: (v) => fPct(v, 1), labelW: 210, aria: "Tokoh paling sering disebut" }));
+  b.card.append(h("div", { class: "cap" }, "Disebut belum tentu didukung."));
+
+  const c = card(root, "Sentimen seluruh komentar", S.available ? `n = ${fInt(S.n)}` : null);
+  baselineBadge(c.tools);
+  if (S.available) later(() => donut(c.body, S.overall));
+  else sentimentPending(c.body);
+
+  const f = card(root, "Temuan utama", null, { cls: "findings auto" });
+  const fs = D.findings || [];
+  if (fs.length) f.body.append(h("div", { class: "list" }, fs.slice(0, 3).map((t, i) => h("div", { class: "finding" }, h("b", {}, `${i + 1}.`), h("p", { title: t }, t)))));
+  else f.body.append(h("div", { class: "empty" }, "Belum ada temuan."));
+};
+
+PAGES.jaringan = (root) => {
+  const gr = N.graph;
+  const g = card(root, "Jaringan balasan antar akun",
+    gr ? `Komponen terbesar: ${fInt(gr.nodes.length)} dari ${fInt(gr.n_total_nodes)} akun · node = akun, garis = balasan` : null);
+  let focus = "", hideSmall = false, redraw = () => {};
+  if (!gr) emptyState(g.body, "Graf belum ada", "File network.graphml tidak ditemukan.", "python scripts/build_graph.py");
+  else {
+    const commsInGraph = communityOrder(gr.nodes.map((n) => n[4]));
+    const sel = h("select", { "aria-label": "Sorot komunitas" }, h("option", { value: "" }, "Sorot: semua"),
+      commsInGraph.map((c) => h("option", { value: c }, commName(c))));
+    const chk = h("input", { type: "checkbox" });
+    g.tools.append(sel, h("label", { class: "chk" }, chk, "sembunyikan kecil"));
+    g.card.insertBefore(h("div", { style: "flex:none;margin-bottom:4px" },
+      legend(COLORED.map((c) => [commColor(c), c, true]).concat([["var(--other)", "komunitas lain", true], ["var(--small)", "komunitas kecil", true]]))), g.body);
+    g.card.append(h("div", { class: "cap" }, "Ukuran node ∝ √degree · arahkan kursor ke node untuk detail · klik bar komunitas di kanan untuk menyorot."));
+    redraw = () => {
+      const holder = g.body;
+      holder.replaceChildren();
+      const W = holder.clientWidth, H = holder.clientHeight;
+      const m = 12, X = (x) => m + x * (W - 2 * m), Y = (y) => m + y * (H - 2 * m);
+      const svg = s("svg", { width: W, height: H, role: "img", "aria-label": "Graf jaringan balasan" });
+      const visible = (n) => !(hideSmall && n[4] === SMALL);
+      let dEdge = "", dFocus = "";
+      for (const [a, b] of gr.edges) {
+        const na = gr.nodes[a], nb = gr.nodes[b];
+        if (!visible(na) || !visible(nb)) continue;
+        const sg = `M${X(na[1]).toFixed(1)},${Y(na[2]).toFixed(1)}L${X(nb[1]).toFixed(1)},${Y(nb[2]).toFixed(1)}`;
+        if (focus && na[4] === focus && nb[4] === focus) dFocus += sg; else dEdge += sg;
+      }
+      svg.append(s("path", { d: dEdge, stroke: "var(--edge)", "stroke-width": 0.7, fill: "none", opacity: focus ? 0.45 : 1 }));
+      if (dFocus) svg.append(s("path", { d: dFocus, stroke: "var(--ink-2)", "stroke-width": 0.9, fill: "none", opacity: 0.6 }));
+      const order = gr.nodes.map((n, i) => i).filter((i) => visible(gr.nodes[i])).sort((i, j) => {
+        const a = gr.nodes[i], b = gr.nodes[j];
+        const fa = focus && a[4] === focus, fb = focus && b[4] === focus;
+        if (fa !== fb) return fa ? 1 : -1;
+        const ca = COLORED.includes(a[4]), cb = COLORED.includes(b[4]);
+        if (ca !== cb) return ca ? 1 : -1;
+        return a[3] - b[3];
+      });
+      const scale = Math.min(1, Math.sqrt((W * H) / (900 * 600)));
+      for (const i of order) {
+        const n = gr.nodes[i], dim = focus && n[4] !== focus;
+        const r = Math.min(13, (2.4 + 1.4 * Math.sqrt(n[3])) * Math.max(0.7, scale));
+        const c = s("circle", { cx: X(n[1]).toFixed(1), cy: Y(n[2]).toFixed(1), r: r.toFixed(1),
+          fill: dim ? "var(--small)" : (focus && !COLORED.includes(focus) ? "var(--accent)" : commColor(n[4])),
+          stroke: "var(--surface)", "stroke-width": 1, opacity: dim ? 0.5 : 1 });
+        c.addEventListener("pointerenter", (e) => {
+          c.setAttribute("stroke", "var(--ink)");
+          showTip(e, n[0], [[commName(n[4]), "komunitas"], [fInt(n[3]), "degree"]].concat(n[5] ? [[n[5], "peran"]] : []));
+        });
+        c.addEventListener("pointermove", moveTip);
+        c.addEventListener("pointerleave", () => { c.setAttribute("stroke", "var(--surface)"); hideTip(); });
+        svg.append(c);
+      }
+      holder.append(svg);
+    };
+    sel.addEventListener("change", () => { focus = sel.value; redraw(); drawSide(); });
+    chk.addEventListener("change", () => { hideSmall = chk.checked; redraw(); });
+    later(redraw);
+    PAGES._setFocus = (c) => { focus = focus === c ? "" : c; sel.value = focus; redraw(); drawSide(); };
+  }
+
+  const col = h("div", { class: "col" }); root.append(col);
+  const ns = Object.fromEntries((N.stats || []).map((r) => [r.metric, r]));
+  const cs = N.community_summary || {};
+  const kc = card(col, "Struktur jaringan", null, { cls: "auto" });
+  kc.body.append(h("div", { class: "tiles" }, [
+    [fNum(cs.modularity_final, 2), "Modularity"],
+    [fPct((ns["Pangsa node di LCC"] || {}).full), "Akun di komponen terbesar"],
+    [fPct((ns["Pangsa node berdegree 1"] || {}).full), "Akun hanya 1 relasi"],
+    [fNum((ns["Reciprocity"] || {}).full, 3), "Reciprocity"],
+  ].map(([v, l]) => h("div", { class: "tile" }, h("div", { class: "v" }, v), h("div", { class: "l" }, l)))));
+
+  const side = card(col, null, null, { cls: "grow" });
+  let view = "ukuran";
+  const head = h("div", { class: "card-h" });
+  const metricSel = h("select", { "aria-label": "Metrik" });
+  const metrics = [...new Set((N.top_actors || []).map((r) => r.metric))];
+  metrics.forEach((m) => metricSel.append(h("option", { value: m }, m)));
+  head.append(seg([["ukuran", "Komunitas"], ["aktor", "Aktor kunci"], ["statistik", "Statistik"], ["deteksi", "Deteksi"]], view, (v) => { view = v; drawSide(); }), metricSel);
+  side.card.insertBefore(head, side.body);
+  const cap = h("div", { class: "cap" }); side.card.append(cap);
+  function drawSide() {
+    const b = side.body;
+    b.replaceChildren(); b.classList.remove("scroll"); cap.textContent = "";
+    metricSel.style.display = view === "aktor" ? "" : "none";
+    if (view === "ukuran") {
+      const stats = (N.community_stats || []).filter((c) => c.community_id !== SMALL);
+      cap.textContent = "Jumlah akun per komunitas (≥ 20 akun). Klik untuk menyorot di graf.";
+      hbar(b, stats.map((r) => ({ key: r.community_id, label: r.community_id, value: r.n_nodes, color: commColor(r.community_id),
+        tip: [[fInt(r.n_nodes), "akun"], [fPct(r.dominant_video_share), "interaksi di video dominan"], [r.hub_author_id, `hub (degree ${fInt(r.hub_degree)})`]] })),
+        { labelW: 48, minRow: 15, maxRow: 30, aria: "Ukuran komunitas", onClick: gr ? (r) => PAGES._setFocus(r.key) : null, selected: focus || null });
+    } else if (view === "aktor") {
+      const rows = (N.top_actors || []).filter((r) => r.metric === metricSel.value);
+      cap.textContent = rows.length ? `${rows[0].role} · tanpa pemilik kanal` : "";
+      const roleMap = Object.fromEntries((N.roles || []).map((r) => [r.author_id, r.roles]));
+      hbar(b, rows.slice(0, 8).map((r) => ({ label: `${r.rank}. ${r.author_id}`, value: r.value,
+        tip: [[Number.isInteger(r.value) ? fInt(r.value) : fNum(r.value, 4), r.metric]].concat(roleMap[r.author_id] ? [[roleMap[r.author_id], "peran"]] : []) })),
+        { labelW: 120, fmt: (v) => Number.isInteger(v) ? fInt(v) : fNum(v, 4), aria: "Peringkat akun" });
+    } else if (view === "statistik") {
+      b.classList.add("scroll");
+      const f = (v) => v == null ? "" : (Number.isInteger(v) ? fInt(v) : fNum(v, Math.abs(v) < 0.01 ? 4 : 3));
+      table(b, [{ key: "metric", label: "Metrik" }, { key: "full", label: "Graf penuh", num: true, fmt: f }, { key: "lcc", label: "LCC", num: true, fmt: f }], N.stats || []);
+    } else {
+      b.classList.add("scroll");
+      const rows = [
+        ["Algoritma", cs.algorithm_final], ["Resolution", fNum(+cs.resolution_final, 2)], ["Modularity", fNum(+cs.modularity_final, 3)],
+        ["Jumlah komunitas (total)", fInt(+cs.n_communities_final)], ["Komunitas ≥ 20 akun", fInt(+cs.n_communities_min_size)],
+        ["Akun di komunitas ≥ 20", fInt(+cs.nodes_in_min_size_communities)], ["ARI Louvain vs Leiden", fNum(+cs.ari_louvain_vs_leiden, 3)],
+        ["NMI komunitas–video (≥ 20 akun)", fNum(+cs.nmi_nodes_min_size, 3)], ["Modularity tanpa pemilik kanal", fNum(+cs.without_owners_modularity, 3)],
+      ].filter((r) => r[1] != null && r[1] !== "–");
+      table(b, [{ key: 0, label: "Ukuran" }, { key: 1, label: "Nilai", num: true }], rows);
+      cap.textContent = "NMI tinggi: komunitas sangat terikat pada video asal.";
+    }
+  }
+  metricSel.addEventListener("change", drawSide);
+  later(drawSide);
+};
+
+PAGES.isu = (root) => {
+  if (!T.topics) { const c = card(root, "Isu dan tokoh"); emptyState(c.body, "Hasil topik belum ada", "", "python scripts/topic_modeling.py"); return; }
+  let selTopic = topicsReal.length ? topicsReal[0].topic : null;
+  const a = card(root, "Topik yang dibahas", "12 topik terbesar · klik topik untuk melihat kata kuncinya");
+  const detail = h("div", { style: "flex:none;margin-top:10px;padding:10px 0 0;border-top:1px solid var(--grid);min-height:78px" });
+  a.card.append(detail);
+  const drawTopics = () => {
+    const t = topicsReal.find((x) => x.topic === selTopic);
+    detail.replaceChildren();
+    if (t) detail.append(
+      h("div", { style: "display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px" },
+        h("b", { style: "font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" }, `Topik ${t.topic}: ${t.label}`),
+        h("span", { class: "cap", style: "margin:0;white-space:nowrap" }, `${fInt(t.n_comments)} komentar · c_v ${fNum(t.coherence_c_v, 2)}`)),
+      h("div", { class: "chips" }, String(t.keywords || "").split(",").map((w) => w.trim()).filter(Boolean).map((w) => h("span", { class: "chip" }, w))));
+    hbar(a.body, topicsReal.slice(0, 12).map((t) => ({ key: t.topic, label: t.label, value: t.n_comments,
+      tip: [[fInt(t.n_comments), "komentar"], [fPct(t.share_comments, 1), "dari semua komentar"]] })),
+      { labelW: 200, aria: "Ukuran topik", selected: selTopic, onClick: (r) => { selTopic = r.key; drawTopics(); } });
+  };
+  later(drawTopics);
+
+  const b = card(root, null, null);
+  let bview = "tokoh";
+  const bhead = h("div", { class: "card-h" });
+  const btitle = h("div", { class: "t" }, h("h3", {}, "Tokoh yang disebut"), h("div", { class: "csub" }, ""));
+  const bcap = h("div", { class: "cap" });
+  bhead.append(btitle);
+  // Toggle tokoh × topik hanya muncul bila datanya ada (entity_by_topic.csv)
+  if ((T.entity_by_topic || []).length) bhead.append(seg([["tokoh", "Tokoh teratas"], ["silang", "Tokoh × topik"]], bview, (v) => { bview = v; drawB(); }));
+  b.card.insertBefore(bhead, b.body); b.card.append(bcap);
+  const ents = (T.entity_overall || []).slice(0, 8).map((e) => e.entity);
+  const idx = {}; (T.entity_by_topic || []).forEach((r) => { idx[r.topic + "|" + r.entity] = r; });
+  function drawB() {
+    if (bview === "tokoh") {
+      btitle.lastChild.textContent = "10 tokoh teratas, % dari seluruh komentar";
+      bcap.textContent = "Disebut belum tentu didukung.";
+      hbar(b.body, (T.entity_overall || []).slice(0, 10).map((e) => ({ label: e.entity, value: e.share_comments,
+        tip: [[fPct(e.share_comments, 1), "komentar"], [fInt(e.n_comments), "komentar"], [fInt(e.n_authors), "akun"], [fInt(e.n_videos), "video"]] })),
+        { fmt: (v) => fPct(v, 1), labelW: 210, aria: "Tokoh paling sering disebut" });
+    } else if (T.entity_by_topic && topicsReal.length) {
+      btitle.lastChild.textContent = "Sebaran topik pada komentar yang menyebut tiap tokoh";
+      bcap.textContent = "Angka ditulis untuk sel ≥ 10%. Arahkan kursor untuk detail.";
+      heatmap(b.body, topicsReal.slice(0, 10).map((t) => t.topic), ents, (t, e) => idx[t + "|" + e] ? idx[t + "|" + e].share_of_entity : null, {
+        fmt: (v) => fPct(v), unit: "komentar tokoh ini", rowLabel: (t) => topicLabel[t], colLabel: shortName, colTitle: (e) => e, labelW: 190,
+        maxCellW: 84, showIf: (v) => v >= 0.1,
+        extra: (t, e) => idx[t + "|" + e] ? [[fInt(idx[t + "|" + e].n_comments), "komentar"]] : [] });
+    } else { b.body.replaceChildren(); emptyState(b.body, "Data tokoh × topik belum ada", "", "python scripts/extract_entities.py"); }
+  }
+  later(drawB);
+};
+
+PAGES.komunitas = (root) => {
+  const comms = (D.communities || []).map((c) => c.community_id);
+  if (!comms.length) { const c = card(root, "Profil komunitas"); emptyState(c.body, "Data komunitas belum ada", "", "python scripts/run_all.py --from 5"); return; }
+  const headCard = card(root, null, null, { cls: "comm-head auto" });
+  const sel = h("select", { "aria-label": "Komunitas" }, comms.map((c) => h("option", { value: c }, commName(c))));
+  const prev = h("button", { class: "iconbtn", type: "button", "aria-label": "Komunitas sebelumnya" }, "‹");
+  const next = h("button", { class: "iconbtn", type: "button", "aria-label": "Komunitas berikutnya" }, "›");
+  const title = h("div", { style: "font-family:var(--serif);font-size:21px;font-weight:700;white-space:nowrap;color:var(--accent-ink)" });
+  const kp = h("div", { class: "kpis", style: "flex:1;min-width:0" });
+  const sentBox = h("div", { style: "width:320px;flex:none" });
+  const words = h("div", { class: "chips", style: "margin-top:10px" });
+  headCard.body.append(
+    h("div", { style: "display:flex;align-items:center;gap:18px" },
+      h("div", { style: "display:flex;align-items:center;gap:6px;flex:none" }, prev, sel, next),
+      title, kp, sentBox),
+    words);
+
+  const a = card(root, "Tokoh yang disebut", "% komentar komunitas");
+  a.tools.append(legend([["var(--bar)", "khas"], ["var(--bar-soft)", "lainnya"]]));
+  a.card.append(h("div", { class: "cap" }, "Khas = lift ≥ 1,5 dibanding rata-rata dan minimal 5 komentar."));
+  const b = card(root, "Topik yang dibahas", "% komentar komunitas");
+  const bcap = h("div", { class: "cap" }); b.card.append(bcap);
+  const c = card(root, "Contoh komentar", "Sampel acak");
+  const fTopic = h("select", { "aria-label": "Filter topik" });
+  const fSent = h("select", { "aria-label": "Filter sentimen" }, h("option", { value: "" }, "Semua sentimen"), LABELS.map((l) => h("option", { value: l }, l)));
+  fTopic.style.maxWidth = "150px"; fSent.style.maxWidth = "130px";
+  c.tools.append(fTopic, S.available ? fSent : null);
+
+  const draw = () => {
+    const cid = sel.value, i = comms.indexOf(cid);
+    prev.disabled = i <= 0; next.disabled = i >= comms.length - 1;
+    const p = D.communities.find((x) => x.community_id === cid) || {};
+    title.replaceChildren(h("span", { style: `display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:${commColor(cid)}` }),
+      cid === SMALL ? "Komunitas kecil" : cid === NONE ? "Tanpa interaksi" : `Komunitas ${cid}`);
+    kp.replaceChildren(...[
+      [fInt(p.n_comments), "Komentar"], [fInt(p.n_authors), "Akun"], [fInt(p.n_videos), "Video"],
+      p.dominant_video_share != null ? [fPct(p.dominant_video_share), "Video dominan"] : null,
+    ].filter(Boolean).map(([v, l]) => h("div", { class: "kpi", title: `${v} · ${l}` }, h("div", { class: "v", style: "font-size:23px" }, v), h("div", { class: "l" }, l))));
+    const kw = (T.keywords || {})[cid];
+    words.replaceChildren(h("span", { class: "cap", style: "margin:0 4px 0 0;align-self:center" }, "Kata khas:"),
+      ...(kw ? kw.split(",").map((w) => h("span", { class: "chip" }, w.trim())) : [h("span", { class: "cap", style: "margin:0" }, "–")]));
+    sentBox.replaceChildren();
+    if (S.available) {
+      const r = (S.by_community || []).find((x) => x.community_id === cid);
+      if (r) { const box = h("div", { style: "height:62px" }); sentBox.append(box); later(() => stacked(box, [{ label: "", n: r.n_comments, parts: sentParts(r, "_comment") }], { labelW: 2, minRow: 30, maxRow: 34 })); }
+    } else {
+      const pr = annotationProgress();
+      sentBox.append(h("div", { class: "tile" }, h("div", { class: "l" }, "Sentimen"), h("div", { style: "font-size:12px;color:var(--ink-2)" }, `menunggu anotasi LLM (${fPct(pr.share, 0)})`)));
+    }
+
+    const ents = (T.entity_by_community || []).filter((r) => r.community_id === cid).sort((x, y) => y.n_comments - x.n_comments);
+    later(() => hbar(a.body, ents.slice(0, 8).map((e) => ({ label: e.entity, value: e.share_comments,
+      color: e.lift >= 1.5 && e.n_comments >= 5 ? "var(--bar)" : "var(--bar-soft)",
+      tip: [[fPct(e.share_comments, 1), "komentar komunitas"], [fInt(e.n_comments), "komentar"], [fNum(e.lift, 1) + "×", "lift vs rata-rata"]] })),
+      { fmt: (v) => fPct(v, 1), labelW: 170, aria: "Tokoh per komunitas" }));
+    const tbc = (T.topic_by_community || []).filter((r) => r.community_id === cid);
+    const out = tbc.find((r) => r.topic === -1);
+    bcap.textContent = out ? `Outlier: ${fPct(out.share_in_community)} komentar komunitas ini` : "";
+    later(() => hbar(b.body, tbc.filter((r) => r.topic !== -1).sort((x, y) => y.n_comments - x.n_comments).slice(0, 8)
+      .map((r) => ({ label: r.topic_label, value: r.share_in_community, tip: [[fPct(r.share_in_community, 1), "komentar komunitas"], [fInt(r.n_comments), "komentar"]] })),
+      { fmt: (v) => fPct(v), labelW: 180, aria: "Topik per komunitas" }));
+
+    const samples = (D.samples || {})[cid] || [];
+    const topics = [...new Set(samples.map((x) => x.topic).filter(Boolean))].sort();
+    fTopic.replaceChildren(h("option", { value: "" }, "Semua topik"), ...topics.map((t) => h("option", { value: t }, t)));
+    fSent.value = "";
+    drawList();
+  };
+  const drawList = () => {
+    const samples = (D.samples || {})[sel.value] || [];
+    const rows = samples.filter((x) => (!fTopic.value || x.topic === fTopic.value) && (!fSent.value || x.sentiment === fSent.value));
+    later(() => pagedList(c.body, rows, (x) => h("div", { class: "cm" }, h("p", { title: x.text }, x.text),
+      h("div", { class: "m" },
+        x.sentiment ? h("span", { class: "pill" }, h("i", { style: `background:var(${SENT_VAR[x.sentiment]})` }), x.sentiment) : null,
+        x.topic ? h("span", {}, "topik: " + x.topic) : null,
+        h("span", {}, `♥ ${fInt(x.likes)}`))), "Tidak ada komentar untuk filter ini."));
+  };
+  fTopic.addEventListener("change", drawList); fSent.addEventListener("change", drawList);
+  sel.addEventListener("change", draw);
+  prev.addEventListener("click", () => { const i = comms.indexOf(sel.value); if (i > 0) { sel.value = comms[i - 1]; draw(); } });
+  next.addEventListener("click", () => { const i = comms.indexOf(sel.value); if (i < comms.length - 1) { sel.value = comms[i + 1]; draw(); } });
+  draw();
+};
+
+PAGES.perbandingan = (root) => {
+  const allComms = communityOrder((D.communities || []).map((c) => c.community_id));
+  const nOf = Object.fromEntries((D.communities || []).map((c) => [c.community_id, c.n_comments]));
+  let view = T.entity_by_community ? "tokoh" : "topik", showRest = false;
+  const m = card(root, null, null);
+  const head = h("div", { class: "card-h" });
+  const options = [];
+  if (T.entity_by_community) options.push(["tokoh", "Tokoh"]);
+  if (T.topic_by_community && topicsReal.length) options.push(["topik", "Topik"]);
+  if (S.available && S.residuals) options.push(["residual", "Sentimen"]);
+  const chk = h("input", { type: "checkbox" });
+  const desc = h("div", { class: "cap" });
+  head.append(h("div", { class: "t", style: "display:flex;align-items:center;gap:14px" }, h("h3", {}, "Perbandingan antar komunitas"), seg(options, view, (v) => { view = v; drawMain(); })),
+    h("label", { class: "chk" }, chk, "+ kecil & tanpa interaksi"));
+  m.card.insertBefore(head, m.body);
+  m.card.append(desc);
+  chk.addEventListener("change", () => { showRest = chk.checked; drawMain(); });
+  function drawMain() {
+    const comms = showRest ? allComms : allComms.filter((c) => c !== SMALL && c !== NONE);
+    if (view === "tokoh") {
+      desc.textContent = "Sel = % komentar komunitas yang menyebut tokoh (8 tokoh teratas). Angka ditulis untuk sel ≥ 10%.";
+      const ents = (T.entity_overall || []).slice(0, 8).map((e) => e.entity);
+      const idx = {}; T.entity_by_community.forEach((r) => { idx[r.community_id + "|" + r.entity] = r; });
+      heatmap(m.body, comms, ents, (cm, e) => idx[cm + "|" + e] ? idx[cm + "|" + e].share_comments : 0, {
+        fmt: (v) => fPct(v), unit: "komentar komunitas", colLabel: shortName, colTitle: (e) => e, labelW: 170, maxCellW: 96,
+        rowLabel: (cm) => `${commName(cm)} (n=${fInt(nOf[cm])})`, showIf: (v) => v >= 0.1,
+        extra: (cm, e) => idx[cm + "|" + e] ? [[fNum(idx[cm + "|" + e].lift, 1) + "×", "lift vs rata-rata"]] : [] });
+    } else if (view === "topik") {
+      desc.textContent = "Sel = % komentar komunitas pada topik (10 topik terbesar). Angka ditulis untuk sel ≥ 15%.";
+      const idx = {}; T.topic_by_community.forEach((r) => { idx[r.community_id + "|" + r.topic] = r; });
+      heatmap(m.body, topicsReal.slice(0, 10).map((t) => t.topic), comms, (t, cm) => idx[cm + "|" + t] ? idx[cm + "|" + t].share_in_community : 0, {
+        fmt: (v) => fPct(v), unit: "komentar komunitas", rowLabel: (t) => topicLabel[t], colLabel: commShort, colTitle: commName, labelW: 165,
+        showIf: (v) => v >= 0.15 });
+    } else {
+      desc.textContent = "Adjusted residual: oranye = lebih banyak dari harapan, ungu = lebih sedikit. Angka ditulis untuk |r| ≥ 2.";
+      const idx = Object.fromEntries(S.residuals.map((r) => [r.community_id, r]));
+      heatmap(m.body, comms.filter((c) => idx[c]), LABELS, (cm, l) => idx[cm] ? idx[cm][`resid_${l}`] : null, {
+        kind: "div", max: 4, fmt: (v) => fNum(v, 1), unit: "adjusted residual", rowLabel: commName, labelW: 120, maxCellW: 110,
+        showIf: (v) => Math.abs(v) >= 2 });
+    }
+  }
+  later(drawMain);
+
+  const col = h("div", { class: "col" }); root.append(col);
+  if (!S.available) { const c = card(col, "Sentimen per komunitas", null, { cls: "grow" }); sentimentPending(c.body); return; }
+  const sc = card(col, "Sentimen", "per komunitas utama", { cls: "grow" });
+  baselineBadge(sc.tools);
+  let basis = "comment";
+  sc.tools.append(seg([["comment", "per komentar"], ["author", "per akun"]], basis, (v) => { basis = v; drawSent(); }));
+  const drawSent = () => stacked(sc.body, (S.by_community || []).filter((r) => showRest || (r.community_id !== SMALL && r.community_id !== NONE))
+    .map((r) => ({ label: commName(r.community_id), n: r.n_comments, parts: sentParts(r, "_" + basis) })), { labelW: 110, minRow: 12, maxRow: 30 });
+  later(drawSent);
+  chk.addEventListener("change", drawSent);
+
+  const tc = card(col, "Uji statistik", null, { cls: "auto" });
+  if (S.tests) {
+    const a = S.tests.find((t) => String(t.test).startsWith("(a)"));
+    const perm = S.tests.find((t) => String(t.test).startsWith("permutasi"));
+    const v = a ? a.cramers_v : null, level = v == null ? "" : v < 0.1 ? "sangat lemah" : v < 0.3 ? "lemah" : v < 0.5 ? "sedang" : "kuat";
+    tc.body.append(h("div", { class: "tiles", style: "grid-template-columns:repeat(3,minmax(0,1fr))" }, [
+      a ? [fP(a.p_value), "p χ² komunitas", "Chi-square antar komunitas utama"] : null,
+      a ? [fNum(v, 2), `Cramér's V`, `Kekuatan hubungan: ${level}`] : null,
+      perm ? [fP(perm.p_value), "p permutasi", `Uji permutasi di dalam video: ${perm.p_value >= 0.05 ? "tidak" : ""} signifikan`] : null,
+    ].filter(Boolean).map(([val, l, tt]) => h("div", { class: "tile", title: tt }, h("div", { class: "v", style: "font-size:20px" }, val), h("div", { class: "l" }, l)))));
+    if (perm) tc.card.append(h("div", { class: "cap" }, perm.p_value < 0.05 ? "Perbedaan sentimen antar komunitas tetap signifikan setelah efek video dikontrol." : "Setelah efek video dikontrol, perbedaan tidak signifikan."));
+  } else tc.body.append(h("div", { class: "empty" }, S.tests_reason || "Belum ada hasil uji."));
+};
+
+PAGES.sentimen = (root) => {
+  const ann = A.annotators || [], target = A.target || 0;
+  const names = Object.fromEntries(ann.map((a) => [a.id, a.name]));
+  const top = card(root, "Anotasi sentimen oleh 3 LLM", "Label akhir = voting mayoritas ketiga model", { cls: "ann-card auto" });
+  baselineBadge(top.tools);
+  const fa = A.fleiss_available;
+  const tiles = ann.map((a) => {
+    const share = target ? a.n_done / target : 0;
+    return h("div", { class: "tile" }, h("div", { class: "l", title: a.model }, a.name),
+      h("div", { class: "v" }, `${fInt(a.n_done)}`, h("span", { style: "font-size:12px;color:var(--muted);font-weight:500" }, ` / ${fInt(target)}`)),
+      h("div", { class: "meter", role: "progressbar", "aria-valuenow": Math.round(share * 100), "aria-valuemin": 0, "aria-valuemax": 100 },
+        h("div", { style: `width:${Math.min(100, share * 100).toFixed(1)}%;${share >= 1 ? "background:var(--ok)" : ""}` })));
+  });
+  if (fa && fa.n_comments) {
+    tiles.push(h("div", { class: "tile" }, h("div", { class: "l" }, `Fleiss' κ (${fa.annotators.length} anotator)`), h("div", { class: "v" }, fNum(fa.fleiss_kappa, 3)),
+      h("div", { class: "l" }, fa.interpretation)));
+    tiles.push(h("div", { class: "tile" }, h("div", { class: "l" }, "Persentase sepakat"), h("div", { class: "v" }, fPct(fa.percent_agreement, 1)),
+      h("div", { class: "l" }, `n = ${fInt(fa.n_comments)}`)));
+  }
+  top.body.append(h("div", { class: "tiles", style: `grid-template-columns:repeat(${tiles.length},minmax(0,1fr))` }, tiles));
+
+  const a = card(root, "Distribusi sentimen", S.available ? (S.baseline ? "Baseline leksikon" : "Hasil voting mayoritas") : "Label per anotator");
+  const withLabels = ann.filter((x) => x.n_done > 0);
+  if (S.available) {
+    const donutBox = h("div", { style: "flex:1;min-height:0" }), perAnn = h("div", { style: "flex:none;height:" + (withLabels.length * 26 + 30) + "px;margin-top:8px" });
+    a.body.style.display = "flex"; a.body.style.flexDirection = "column";
+    a.body.append(donutBox, withLabels.length ? h("div", { class: "cap", style: "margin:6px 0 0" }, (() => { const m = Math.min(...withLabels.map((x) => x.n_done)); return m >= target ? "Per anotator LLM" : `Per anotator LLM (baru ${fInt(m)} dari ${fInt(target)} komentar)`; })()) : null, perAnn);
+    if (S.baseline) a.card.append(h("div", { class: "cap" }, "Sementara memakai baseline leksikon" +
+      (S.eval && S.eval.accuracy != null ? ` · akurasi vs label manual ${fPct(S.eval.accuracy, 1)}, F1-makro ${fNum(S.eval.f1_macro, 2)}` : "") + ". Otomatis diganti hasil 3 LLM."));
+    later(() => { donut(donutBox, S.overall); if (withLabels.length) stacked(perAnn, withLabels.map((x) => ({ label: x.name, n: x.n_done, parts: Object.fromEntries(LABELS.map((l) => [l, x.dist[l] / x.n_done])) })), { labelW: 150, minRow: 22, maxRow: 28 }); });
+  } else if (withLabels.length) {
+    later(() => stacked(a.body, withLabels.map((x) => ({ label: `${x.name} (n=${fInt(x.n_done)})`, n: x.n_done, parts: Object.fromEntries(LABELS.map((l) => [l, x.dist[l] / x.n_done])) })), { labelW: 150, maxRow: 30 }));
+    a.card.append(h("div", { class: "cap" }, "Baru sebagian komentar dilabeli. Belum bisa disimpulkan."));
+  } else emptyState(a.body, "Belum ada label", "Anotator LLM belum menghasilkan label.", "python scripts/sentiment_analysis.py");
+
+  const b = card(root, "Sentimen per tokoh", "10 tokoh dengan komentar terbanyak");
+  const c = card(root, "Sentimen per topik", "10 topik terbesar");
+  if (!S.available) { sentimentPending(b.body); sentimentPending(c.body); return; }
+  const es = (S.entity_sentiment || []).filter((x) => x.scope === "semua").sort((p, q) => q.n_comments - p.n_comments).slice(0, 10);
+  later(() => stacked(b.body, es.map((x) => ({ label: x.entity, n: x.n_comments, parts: sentParts(x) })), { labelW: 170 }));
+  const ts = (S.topic_sentiment || []).filter((x) => x.scope === "semua" && x.topic_label !== "outlier").sort((p, q) => q.n_comments - p.n_comments).slice(0, 10);
+  later(() => stacked(c.body, ts.map((x) => ({ label: x.topic_label, n: x.n_comments, parts: sentParts(x) })), { labelW: 180 }));
+};
+
+// ---------------------------------------------------------------- navigasi
+document.getElementById("gen").textContent = D.generated_at || "";
+const ORDER = ["ringkasan", "jaringan", "isu", "komunitas", "perbandingan", "sentimen"];
+const rendered = {};
+function show(page) {
+  hideTip();
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.page === page)));
+  document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "p-" + page));
+  const root = document.getElementById("p-" + page);
+  if (!rendered[page]) { rendered[page] = true; root.replaceChildren(); PAGES[page](root); }
+  history.replaceState(null, "", "#" + page);
+}
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.page)));
+// Pintasan keyboard 1–6 (berguna saat presentasi)
+addEventListener("keydown", (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey || /^(SELECT|INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  const i = Number(e.key) - 1;
+  if (i >= 0 && i < ORDER.length) show(ORDER[i]);
+});
+// Ukuran jendela berubah: gambar ulang halaman aktif agar tetap pas satu layar
+let resizeTimer, lastW = innerWidth, lastH = innerHeight;
+addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (Math.abs(innerWidth - lastW) < 30 && Math.abs(innerHeight - lastH) < 30) return;
+    lastW = innerWidth; lastH = innerHeight;
+    const cur = document.querySelector(".page.active").id.slice(2);
+    for (const k in rendered) delete rendered[k];
+    show(cur);
+  }, 200);
+});
+const start = location.hash.slice(1);
+show(ORDER.includes(start) ? start : "ringkasan");
+</script>
+</body>
+</html>

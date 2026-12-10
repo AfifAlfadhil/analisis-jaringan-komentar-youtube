@@ -33,8 +33,8 @@ python scripts/detect_communities.py
 python scripts/join_communities.py
 python scripts/topic_modeling.py
 python scripts/extract_entities.py
-python scripts/sentiment_analysis.py --make-sample
-python scripts/sentiment_analysis.py
+python scripts/sentiment_analysis.py --pilot   # uji 150 komentar (Fleiss' kappa)
+python scripts/sentiment_analysis.py           # 3 LLM, seluruh komentar (bisa dilanjutkan bila terhenti)
 python scripts/compare_communities.py
 ```
 
@@ -42,13 +42,26 @@ BERTopic digunakan untuk ekstraksi isu/topik. Pasang `requirements-nlp.txt`
 sebelum menjalankan `scripts/topic_modeling.py`. Opsi `--no-bertopic` hanya
 menjalankan ringkasan kata kunci c-TF-IDF.
 
-Dashboard Streamlit adalah tambahan visualisasi. Dashboard hanya membaca
-output yang sudah dibuat, tidak menjalankan preprocessing, BERTopic, atau
-sentimen:
+Dashboard berupa satu file HTML statis (tanpa Streamlit, tanpa server). Skrip
+hanya membaca output yang sudah dibuat, lalu menulis `outputs/dashboard.html`
+yang bisa dibuka langsung di browser (offline):
 
 ```bash
-streamlit run dashboard.py
+python scripts/build_dashboard.py
 ```
+
+Bagian sentimen otomatis muncul setelah anotasi 3 LLM selesai. Tampilan diatur
+di `src/dashboard/template.html`.
+
+Sumber label sentimen di dashboard: `sentiment_predictions.csv` (voting 3 LLM) bila sudah
+berisi minimal 2 kategori. Selama belum, dashboard memakai cadangan
+`data/processed/sentiment_analysis/sentiment_predictions_lexicon.csv` (baseline leksikon,
+diambil dari commit `0582dac`) dan menandainya "leksikon". Begitu hasil 3 LLM lengkap,
+dashboard otomatis beralih tanpa perlu mengubah apa pun.
+
+Dashboard dirancang **satu layar tanpa scroll** (diuji di 1280×720 sampai 1920×1080).
+Isi yang panjang memakai toggle, paging, atau Top-N di dalam kartu. Di layar kecil
+(HP) tampilan otomatis kembali bisa di-scroll. Tombol `1`–`6` berpindah tab.
 
 ## Struktur
 

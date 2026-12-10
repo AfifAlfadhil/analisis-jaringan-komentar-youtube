@@ -22,6 +22,7 @@ STAGES = [
     (7, "Identifikasi tokoh per komunitas & topik", "extract_entities.py"),
     (8, "Analisis sentimen", "sentiment_analysis.py"),
     (9, "Perbandingan antar komunitas", "compare_communities.py"),
+    (10, "Dashboard HTML", "build_dashboard.py"),
 ]
 
 

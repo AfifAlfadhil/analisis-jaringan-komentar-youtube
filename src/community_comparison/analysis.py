@@ -47,6 +47,10 @@ def cramers_v(table: np.ndarray) -> float:
 def chi_test(df: pd.DataFrame, group_col: str, name: str) -> dict:
     tab = pd.crosstab(df[group_col], df["sentiment"]).reindex(columns=LABELS, fill_value=0)
     tab = tab[tab.sum(axis=1) > 0]
+    tab = tab.loc[:, tab.sum(axis=0) > 0]  # label sentimen yang tidak muncul sama sekali dibuang
+    if tab.shape[0] < 2 or tab.shape[1] < 2:
+        raise ValueError(f"Uji {name}: tabel kontingensi {tab.shape} terlalu kecil "
+                         "(cek apakah label sentimen hanya berisi satu kategori).")
     chi2, p, dof, exp = chi2_contingency(tab.values, correction=False)
     return {"test": name, "n": int(tab.values.sum()), "n_groups": tab.shape[0], "chi2": chi2, "dof": dof,
             "p_value": p, "cramers_v": cramers_v(tab.values),
@@ -180,6 +184,12 @@ def main():
     src = pred["sentiment_source"].iloc[0]
     print(f"Sumber label sentimen: {src}" + ("  (PERHATIAN: masih baseline leksikon)" if src == "lexicon" else ""))
     df = pred[pred["sentiment"].isin(LABELS)].copy()
+    present = sorted(df["sentiment"].unique())
+    if len(present) < 2:
+        raise SystemExit(
+            f"Label sentimen hanya berisi {present or 'kosong'} ({len(df)} komentar). "
+            "Jalankan analisis sentimen sampai ketiga anotator LLM selesai sebelum Tahap 9."
+        )
 
     bc = by_community(df)
     bc.to_csv(config.COMPARISON_OUTPUT_DIR / "sentiment_by_community.csv", index=False, encoding="utf-8-sig")

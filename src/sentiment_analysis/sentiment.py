@@ -114,7 +114,8 @@ def majority_vote(
     """Resolve final label via Majority Vote (seri 1-1-1 -> tie_breaker)."""
     valid = [lbl for lbl in row_labels if lbl in LABELS]
     if not valid:
-        return tie_breaker, True
+        # belum ada satu pun label anotator (pending): JANGAN diisi tie-breaker
+        return None, False
     counts = Counter(valid)
     top_label, top_count = counts.most_common(1)[0]
     runners = [lbl for lbl, cnt in counts.items() if cnt == top_count]
