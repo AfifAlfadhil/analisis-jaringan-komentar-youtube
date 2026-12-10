@@ -10,7 +10,7 @@ Contoh kalibrasi prompt ini sebagian diambil dari sampel pilot itu sendiri, sehi
 
 | | |
 |---|---|
-| Anotator | Gemini 3.5 Flash, Llama 3.3 70B (Cloudflare), Qwen 3.8 27B (Groq) |
+| Anotator | Gemini 3.6 Flash, Llama 3.3 70B (Cloudflare), Qwen 3.8 27B (Groq) |
 | Komentar | 6.601 (keep_sentiment = True) |
 | Fleiss' kappa | **0,7214** (Substantial), persentase sepakat 82,66% |
 | Cohen's kappa | Gemini-Llama 0,695 · Gemini-Qwen 0,757 · Llama-Qwen 0,721 |

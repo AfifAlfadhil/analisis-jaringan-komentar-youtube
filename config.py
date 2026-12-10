@@ -238,9 +238,9 @@ SENTIMENT_TIE_BREAKER = "netral" # label fallback bila 3 anotator memilih 1-1-1 
 LLM_ANNOTATORS = [
     {
         "id": 1,
-        "name": os.getenv("ANNOTATOR_1_NAME", "gemini_3_5_flash").strip(),
+        "name": os.getenv("ANNOTATOR_1_NAME", "gemini_3_6_flash").strip(),
         "provider": os.getenv("ANNOTATOR_1_PROVIDER", "gemini").strip(),
-        "model": os.getenv("ANNOTATOR_1_MODEL", "gemini-3.5-flash").strip(),
+        "model": os.getenv("ANNOTATOR_1_MODEL", "gemini-3.6-flash").strip(),
         "base_url": os.getenv("ANNOTATOR_1_BASE_URL", "https://generativelanguage.googleapis.com/v1beta").strip(),
         "api_key": (os.getenv("ANNOTATOR_1_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip(),
         "batch_size": 70,        # 6.601 / 70 = ~95 request (hemat RPD harian Gemini)

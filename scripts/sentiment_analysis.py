@@ -2,7 +2,7 @@
 sentiment_analysis.py
 =====================
 Tahap 8 — Analisis sentimen berbasis 3 LLM Anotator + Fleiss' Kappa + Majority Vote:
-  1) Gemini 3.5 Flash (Google)
+  1) Gemini 3.6 Flash (Google)
   2) Llama 3.3 70B Instruct (Meta via Cloudflare Workers AI)
   3) Qwen 3.8 27B (Alibaba via Groq)
 
