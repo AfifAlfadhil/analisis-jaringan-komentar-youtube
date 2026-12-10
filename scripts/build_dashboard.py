@@ -267,29 +267,18 @@ def _sentiment_tests(df: pd.DataFrame) -> list[dict]:
 
 
 def sentiment_section(comments: pd.DataFrame | None) -> dict:
-    """Sentimen dipakai hanya bila label sudah valid (min. 2 kategori).
-
-    Urutan sumber label:
-    1. sentiment_predictions.csv (hasil voting 3 LLM), bila sudah berisi >= 2 kategori;
-    2. sentiment_predictions_lexicon.csv (baseline leksikon) sebagai cadangan sementara,
-       ditandai "baseline leksikon" di dashboard.
-    Begitu hasil 3 LLM lengkap, dashboard otomatis beralih ke hasil LLM.
-    """
+    """Muat hasil sentimen 3 LLM dari sentiment_predictions.csv (harus >= 2 kategori)."""
     out: dict = {"available": False}
     pred_path = config.SENTIMENT_PROCESSED_DIR / "sentiment_predictions.csv"
-    lex_path = config.SENTIMENT_PROCESSED_DIR / "sentiment_predictions_lexicon.csv"
     pred, present = _load_predictions(pred_path)
-    fallback = False
+    if pred is None:
+        out["reason"] = "File sentiment_predictions.csv belum ada."
+        return out
     if len(present) < 2:
         isi = ", ".join(present) if present else "kosong"
         out["reason"] = (f"Label sentimen hasil LLM saat ini hanya berisi kategori '{isi}', "
                          "jadi belum merupakan hasil anotasi lengkap.")
-        lex, lex_present = _load_predictions(lex_path)
-        if len(lex_present) < 2:
-            if pred is None:
-                out["reason"] = "File sentiment_predictions.csv belum ada."
-            return out
-        pred, pred_path, fallback = lex, lex_path, True
+        return out
     if comments is None:
         out["reason"] = "comments_with_community.csv belum ada."
         return out
@@ -300,13 +289,7 @@ def sentiment_section(comments: pd.DataFrame | None) -> dict:
     pred = pred.drop(columns=["community_id", "community_group"], errors="ignore")
     df = pred.merge(comments[["comment_id", "community_id", "community_group"]], on="comment_id", how="inner")
     df = df[df["sentiment"].isin(LABELS)].copy()
-    out.update({"available": True, "source": source, "file": pred_path.name, "fallback": fallback})
-    out["baseline"] = source == "lexicon"
-    if out["baseline"]:
-        ev = read(config.SENTIMENT_OUTPUT_DIR / "sentiment_eval.csv")
-        if ev is not None and "metric" in ev:
-            m = ev[ev["model"] == "lexicon"].set_index("metric")["value"] if "model" in ev else ev.set_index("metric")["value"]
-            out["eval"] = {k: float(m[k]) for k in ("accuracy", "f1_macro") if k in m}
+    out.update({"available": True, "source": source, "file": pred_path.name, "baseline": False})
     out["overall"] = {l: float((df["sentiment"] == l).mean()) for l in LABELS}
     out["n"] = int(len(df))
     out["by_community"] = records(an.by_community(df))
@@ -317,7 +300,7 @@ def sentiment_section(comments: pd.DataFrame | None) -> dict:
     out["entity_sentiment"] = records(es)
 
     tests_path = config.COMPARISON_OUTPUT_DIR / "sentiment_tests.csv"
-    if not fallback and tests_path.exists() and mtime(tests_path) >= mtime(pred_path):
+    if tests_path.exists() and mtime(tests_path) >= mtime(pred_path):
         out["tests"] = records(read(tests_path))
     else:
         print("  Menghitung uji statistik sentimen dari label yang dipakai dashboard...")
@@ -521,8 +504,7 @@ def main() -> None:
     data = collect()
     s = data["sentiment"]
     if s["available"]:
-        print(f"Sentimen: tersedia dari {s['file']} (sumber: {s['source']})"
-              + ("  <- CADANGAN baseline leksikon, hasil 3 LLM belum lengkap" if s.get("fallback") else ""))
+        print(f"Sentimen: tersedia dari {s['file']} (sumber: {s['source']})")
     else:
         print(f"Sentimen: belum tersedia — {s.get('reason', '')}")
     render(data, OUTPUT)
