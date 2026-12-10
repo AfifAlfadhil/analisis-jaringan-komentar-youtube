@@ -12,7 +12,7 @@ Skrip ini hanya MEMBACA file di outputs/ dan data/processed/. Setelah menjalanka
 tahap mana pun, jalankan skrip ini lagi lalu refresh browser.
 
 Etika: hanya ID anonim (user_xxxx) yang ditampilkan; contoh komentar tanpa identitas penulis
-dan tanpa @mention/URL (memakai kolom text_full).
+dan tanpa @mention/URL (memakai kolom text_light).
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ OUTPUT = config.OUTPUTS_DIR / "dashboard.html"
 
 LABELS = config.SENTIMENT_LABELS
 SMALL, NONE = config.LABEL_SMALL, config.LABEL_NO_INTERACTION
-N_SAMPLE_COMMENTS = 30       # contoh komentar per komunitas
+N_SAMPLE_COMMENTS = 50       # contoh komentar per komunitas
 MAX_NETWORK_NODES = 1500     # batas node yang digambar (LCC)
 
 
@@ -117,8 +117,16 @@ def overview(comments: pd.DataFrame | None) -> dict:
     cs = read(config.COMMUNITY_OUTPUT_DIR / "community_summary.csv")
     if cs is not None:
         sm = cs.set_index("metric")["value"]
-        out["n_communities_min_size"] = sm.get("n_communities_min_size")
-        out["modularity"] = sm.get("modularity_final")
+        if "n_communities_min_size" in sm:
+            try:
+                out["n_communities_min_size"] = int(float(sm["n_communities_min_size"]))
+            except (TypeError, ValueError):
+                out["n_communities_min_size"] = sm["n_communities_min_size"]
+        if "modularity_final" in sm:
+            try:
+                out["modularity"] = float(sm["modularity_final"])
+            except (TypeError, ValueError):
+                out["modularity"] = sm["modularity_final"]
     return out
 
 
@@ -167,7 +175,8 @@ def network_section() -> dict:
     graph_path = config.NETWORK_GRAPH_DIR / "network.graphml"
     assign = read(config.COMMUNITY_OUTPUT_DIR / "community_assignment.csv")
     if graph_path.exists():
-        g = nx.read_graphml(graph_path).to_undirected()
+        g_dir = nx.read_graphml(graph_path)
+        g = g_dir.to_undirected()
         lcc = max(nx.connected_components(g), key=len)
         sub = g.subgraph(lcc).copy()
         if sub.number_of_nodes() > MAX_NETWORK_NODES:
@@ -182,12 +191,25 @@ def network_section() -> dict:
         role_map = dict(zip(roles["author_id"], roles["roles"])) if roles is not None else {}
         index = {}
         nodes = []
-        for i, n in enumerate(sub.nodes):
-            index[n] = i
-            x, y = (np.array(pos[n]) - lo) / span
-            nodes.append([n, round(float(x), 4), round(float(y), 4), int(sub.degree(n)),
-                          comm.get(n, SMALL), role_map.get(n, "")])
-        edges = [[index[a], index[b]] for a, b in sub.edges]
+        for i, n_id in enumerate(sub.nodes):
+            index[n_id] = i
+            x, y = (np.array(pos[n_id]) - lo) / span
+            attrs = g_dir.nodes[n_id]
+            in_deg = int(g_dir.in_degree(n_id)) if g_dir.is_directed() else 0
+            out_deg = int(g_dir.out_degree(n_id)) if g_dir.is_directed() else 0
+            n_cm = int(attrs.get("n_comments", 0))
+            nodes.append([
+                n_id,
+                round(float(x), 4),
+                round(float(y), 4),
+                int(sub.degree(n_id)),
+                comm.get(n_id, SMALL),
+                role_map.get(n_id, ""),
+                in_deg,
+                out_deg,
+                n_cm,
+            ])
+        edges = [[index[a], index[b], int(round(d.get("weight", 1.0)))] for a, b, d in sub.edges(data=True)]
         out["graph"] = {"nodes": nodes, "edges": edges, "n_total_nodes": g.number_of_nodes()}
     return out
 
@@ -298,11 +320,9 @@ def sentiment_section(comments: pd.DataFrame | None) -> dict:
     if not fallback and tests_path.exists() and mtime(tests_path) >= mtime(pred_path):
         out["tests"] = records(read(tests_path))
     else:
-        # File uji Tahap 9 tidak cocok dengan label yang dipakai: hitung ulang di sini.
         print("  Menghitung uji statistik sentimen dari label yang dipakai dashboard...")
         out["tests"] = _sentiment_tests(df)
 
-    # tabel komentar -> sentimen untuk contoh komentar
     out["_map"] = dict(zip(df["comment_id"].astype(str), df["sentiment"]))
     return out
 
@@ -371,12 +391,25 @@ def sample_comments(comments: pd.DataFrame | None, sent_map: dict | None) -> dic
         topic_map = dict(zip(t["comment_id"].astype(str), t["topic_label"]))
     d = comments[comments["keep_sentiment"]].copy()
     d["comment_id"] = d["comment_id"].astype(str)
+    text_col = "text_light" if "text_light" in d.columns else "text_full"
+    d["display_text"] = d[text_col].fillna("").astype(str).str.strip()
+    if text_col != "text_full" and "text_full" in d.columns:
+        empty_mask = d["display_text"] == ""
+        d.loc[empty_mask, "display_text"] = d.loc[empty_mask, "text_full"].fillna("").astype(str).str.strip()
+    d = d[d["display_text"] != ""]
+
     out = {}
     for cid, g in d.groupby("community_id"):
         s = g.sample(min(N_SAMPLE_COMMENTS, len(g)), random_state=1)
-        out[cid] = [{"text": str(r.text_full)[:400], "topic": topic_map.get(r.comment_id),
-                     "sentiment": (sent_map or {}).get(r.comment_id), "likes": int(r.like_count or 0)}
-                    for r in s.itertuples()]
+        out[cid] = [
+            {
+                "text": str(r.display_text)[:400],
+                "topic": topic_map.get(r.comment_id),
+                "sentiment": (sent_map or {}).get(r.comment_id),
+                "likes": int(r.like_count or 0),
+            }
+            for r in s.itertuples()
+        ]
     return out
 
 
@@ -410,37 +443,36 @@ def key_findings(data: dict) -> list[str]:
     t = data["topics"]
     if t.get("entity_overall"):
         top = t["entity_overall"][:3]
-        notes.append("Tokoh paling sering disebut: " + ", ".join(
-            f"{e['entity']} ({num(e['share_comments'] * 100)}%)" for e in top)
-            + " dari seluruh komentar. Disebut belum tentu didukung.")
+        notes.append("Tokoh teratas: " + ", ".join(
+            f"{e['entity']} ({num(e['share_comments'] * 100)}%)" for e in top) + ".")
     if t.get("topics"):
-        real = sorted((x for x in t["topics"] if x["topic"] != -1), key=lambda x: -x["n_comments"])[:3]
+        real = sorted((x for x in t["topics"] if x["topic"] != -1), key=lambda x: -x["n_comments"])[:2]
         out = [x for x in t["topics"] if x["topic"] == -1]
-        msg = "Topik terbesar: " + "; ".join(f"{x['label']} ({x['n_comments']:,} komentar)".replace(",", ".") for x in real) + "."
+        msg = "Topik terbesar: " + " & ".join(f"{x['label']} ({x['n_comments']:,})".replace(",", ".") for x in real)
         if out:
-            msg += f" {num(out[0]['share_comments'] * 100, 1)}% komentar tidak masuk topik mana pun (outlier)."
+            msg += f"; outlier {num(out[0]['share_comments'] * 100, 1)}%."
+        else:
+            msg += "."
         notes.append(msg)
     cs = data["network"].get("community_summary", {})
     if "nmi_nodes_min_size" in cs:
         nmi = float(cs["nmi_nodes_min_size"])
-        notes.append(f"Komunitas sangat terikat pada video asal (NMI {num(nmi, 2)} untuk komunitas ≥ 20 akun): "
-                     "sebagian besar komunitas adalah kelompok diskusi berbasis utas satu video.")
+        notes.append(f"Komunitas terikat video asal (NMI {num(nmi, 2)}), berbasis utas satu video.")
     s = data["sentiment"]
     if s.get("available"):
         bc = [r for r in s["by_community"] if r["community_id"] not in (SMALL, NONE)]
         if bc:
             neg = max(bc, key=lambda r: r["share_negatif_comment"])
             pos = min(bc, key=lambda r: r["share_negatif_comment"])
-            notes.append(f"Komunitas paling negatif {neg['community_id']} ({neg['share_negatif_comment'] * 100:.0f}% "
-                         f"komentar negatif); paling sedikit negatif {pos['community_id']} "
-                         f"({pos['share_negatif_comment'] * 100:.0f}%).")
+            notes.append(f"Negatif tertinggi di {neg['community_id']} ({neg['share_negatif_comment'] * 100:.0f}%), "
+                         f"terendah di {pos['community_id']} ({pos['share_negatif_comment'] * 100:.0f}%).")
         tests = s.get("tests") or []
         perm = [x for x in tests if str(x.get("test", "")).startswith("permutasi")]
         if perm and perm[0].get("p_value") is not None:
             p = perm[0]["p_value"]
-            notes.append("Setelah efek video dikontrol (uji permutasi), perbedaan sentimen antar komunitas "
-                         + ("tidak signifikan." if p >= 0.05 else "tetap signifikan.")
-                         + f" (p = {num(p, 3)})")
+            notes.append("Kontrol video (permutasi): beda sentimen antar komunitas "
+                         + ("tidak signifikan" if p >= 0.05 else "signifikan")
+                         + f" (p = {num(p, 3)}).")
     return notes
 
 
@@ -448,11 +480,12 @@ def key_findings(data: dict) -> list[str]:
 def collect() -> dict:
     """Kumpulkan semua data dashboard dari outputs/ dan data/processed/."""
     comments = read(config.COMMUNITY_PROCESSED_DIR / "comments_with_community.csv",
-                    usecols=["comment_id", "video_id", "author_id", "text_full", "like_count",
+                    usecols=["comment_id", "video_id", "author_id", "text_light", "text_full", "like_count",
                              "keep_sentiment", "community_id", "community_group"])
     if comments is not None:
         comments["keep_sentiment"] = comments["keep_sentiment"].astype(bool)
         comments["comment_id"] = comments["comment_id"].astype(str)
+        comments["text_light"] = comments["text_light"].fillna("")
         comments["text_full"] = comments["text_full"].fillna("")
         comments["like_count"] = pd.to_numeric(comments["like_count"], errors="coerce").fillna(0)
 
