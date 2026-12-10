@@ -20,8 +20,12 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Cache embedding BERTopic (besar, bisa dibuat ulang)
+# Cache embedding & UMAP BERTopic (besar, bisa dibuat ulang)
 data/processed/topic_extraction/embeddings_*.npy
+data/processed/topic_extraction/umap_*.npy
+
+# Dokumentasi & draf laporan lokal (tidak di-push)
+docs/
 
 # Local agent metadata
 .agents/

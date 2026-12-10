@@ -212,6 +212,13 @@ def topic_section() -> dict:
     out["entity_by_community"] = records(eb, ["community_id", "entity", "n_comments", "share_comments",
                                               "share_authors", "lift"])
     et = read(config.TOPIC_OUTPUT_DIR / "entity_by_topic.csv")
+    if et is not None and not et.empty:
+        et = et.copy()
+        if "share_in_topic" not in et.columns and "share_comments" in et.columns:
+            et["share_in_topic"] = et["share_comments"]
+        if "share_of_entity" not in et.columns and {"entity", "n_comments"}.issubset(et.columns):
+            ent_tot = et.groupby("entity")["n_comments"].transform("sum").replace(0, np.nan)
+            et["share_of_entity"] = (et["n_comments"] / ent_tot).fillna(0.0)
     out["entity_by_topic"] = records(et, ["topic", "topic_label", "entity", "n_comments", "share_in_topic",
                                           "share_of_entity"])
     return out
