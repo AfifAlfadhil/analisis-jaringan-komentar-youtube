@@ -4,21 +4,282 @@ Fokus pada komponen terhubung terbesar (LCC) agar ratusan komponen kecil terpisa
 tidak mencemari jumlah komunitas maupun modularitas, serta mengekspor:
 - hasil full-grid hyperparameter tuning semua parameter Leiden & Louvain;
 - ringkasan konfigurasi terbaik;
+- visualisasi kurva trade-off resolusi serta peta jaringan komunitas LCC asli;
 - graf siap-buka untuk Gephi (LCC penuh, inti 2-core LCC, dan graf penuh).
 """
 
 import argparse
 import sys
 from pathlib import Path
+from typing import Dict
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import networkx as nx
+import numpy as np
 import pandas as pd
 from sklearn.metrics import adjusted_rand_score
 
 import config
 from src.community_detection import community as cm
+
+COMMUNITY_PALETTE = [
+    "#1f77b4",
+    "#ff7f0e",
+    "#2ca02c",
+    "#d62728",
+    "#9467bd",
+    "#8c564b",
+    "#e377c2",
+    "#17becf",
+    "#bcbd22",
+    "#393b79",
+    "#637939",
+    "#7f7f7f",
+]
+
+
+def save_resolution_tradeoff_plot(sweep: pd.DataFrame, out_path: Path) -> None:
+    """Simpan kurva trade-off sederhana (2 panel): Modularitas dan Jumlah Komunitas vs Resolusi."""
+    leiden = sweep[sweep["algorithm"] == "leiden"].sort_values("resolution")
+    louvain = sweep[sweep["algorithm"] == "louvain"].sort_values("resolution")
+    chosen_res = float(config.COMMUNITY_RESOLUTION)
+    chosen_row = leiden.loc[(leiden["resolution"] - chosen_res).abs().idxmin()]
+
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0), dpi=220)
+
+    # Panel (a): Modularitas
+    ax = axes[0]
+    ax.plot(
+        leiden["resolution"],
+        leiden["modularity_mean"],
+        "-o",
+        color="#1d5fa7",
+        linewidth=2.2,
+        markersize=6,
+        label="Leiden (berbobot)",
+    )
+    ax.plot(
+        louvain["resolution"],
+        louvain["modularity_mean"],
+        "--s",
+        color="#8b95a5",
+        linewidth=1.8,
+        markersize=5.5,
+        label="Louvain (berbobot)",
+    )
+    ax.axvline(chosen_res, color="#c0392b", linestyle=":", linewidth=1.5)
+    ax.scatter(
+        [chosen_res],
+        [chosen_row["modularity_mean"]],
+        color="#c0392b",
+        s=75,
+        zorder=5,
+    )
+    ax.annotate(
+        f"Terpilih (γ = {chosen_res:.2f}, Q = {chosen_row['modularity_mean']:.3f})",
+        xy=(chosen_res, float(chosen_row["modularity_mean"])),
+        xytext=(chosen_res + 0.14, float(chosen_row["modularity_mean"]) - 0.045),
+        fontsize=8.5,
+        fontweight="bold",
+        color="#96281b",
+        bbox=dict(boxstyle="round,pad=0.3", fc="#fdecea", ec="#e6b0aa", lw=0.9),
+        arrowprops=dict(arrowstyle="->", color="#c0392b", lw=1.2),
+    )
+    ax.set_title("(a) Modularitas (Q) terhadap Resolusi", fontsize=10.5, fontweight="bold", pad=8)
+    ax.set_xlabel("Resolusi (γ)", fontsize=9.5)
+    ax.set_ylabel("Modularitas Rata-rata (Q)", fontsize=9.5)
+    ax.grid(True, linestyle="--", alpha=0.35)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    # Panel (b): Jumlah Komunitas
+    ax = axes[1]
+    ax.axhspan(6, 12, color="#d4efdf", alpha=0.5, label="Zona kompak (6–12 komunitas)")
+    ax.plot(
+        leiden["resolution"],
+        leiden["n_communities_mean"],
+        "-o",
+        color="#1d5fa7",
+        linewidth=2.2,
+        markersize=6,
+    )
+    ax.plot(
+        louvain["resolution"],
+        louvain["n_communities_mean"],
+        "--s",
+        color="#8b95a5",
+        linewidth=1.8,
+        markersize=5.5,
+    )
+    ax.axvline(chosen_res, color="#c0392b", linestyle=":", linewidth=1.5)
+    ax.scatter(
+        [chosen_res],
+        [chosen_row["n_communities_mean"]],
+        color="#c0392b",
+        s=75,
+        zorder=5,
+    )
+    ax.annotate(
+        f"{int(round(float(chosen_row['n_communities_mean'])))} komunitas (100% LCC)",
+        xy=(chosen_res, float(chosen_row["n_communities_mean"])),
+        xytext=(chosen_res + 0.26, 9.0),
+        fontsize=8.5,
+        fontweight="bold",
+        color="#96281b",
+        bbox=dict(boxstyle="round,pad=0.3", fc="#fdecea", ec="#e6b0aa", lw=0.9),
+        arrowprops=dict(arrowstyle="->", color="#c0392b", lw=1.2),
+    )
+    ax.set_title("(b) Jumlah Komunitas terhadap Resolusi", fontsize=10.5, fontweight="bold", pad=8)
+    ax.set_xlabel("Resolusi (γ)", fontsize=9.5)
+    ax.set_ylabel("Jumlah Komunitas", fontsize=9.5)
+    ax.grid(True, linestyle="--", alpha=0.35)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    handles0, labels0 = axes[0].get_legend_handles_labels()
+    handles1, labels1 = axes[1].get_legend_handles_labels()
+    fig.legend(
+        handles0 + handles1,
+        labels0 + labels1,
+        loc="lower center",
+        ncol=3,
+        frameon=True,
+        fontsize=8.8,
+        bbox_to_anchor=(0.5, -0.02),
+    )
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
+    fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+
+
+def save_community_network_plot(
+    lcc_graph: nx.Graph,
+    mapping: Dict[str, str],
+    stats: pd.DataFrame,
+    out_path: Path,
+) -> None:
+    """Visualisasikan graf LCC asli (1.238 simpul, 1.468 sisi) beserta ukuran 11 komunitas."""
+    major_stats = (
+        stats[stats["community_id"] != "kecil"]
+        .sort_values("n_nodes", ascending=False)
+        .reset_index(drop=True)
+    )
+    comm_ids = list(major_stats["community_id"])
+    color_map = {
+        cid: COMMUNITY_PALETTE[idx % len(COMMUNITY_PALETTE)]
+        for idx, cid in enumerate(comm_ids)
+    }
+
+    # Hitung tata letak deterministik langsung dari graf LCC asli
+    pos = nx.spring_layout(lcc_graph, k=2.2 / np.sqrt(lcc_graph.number_of_nodes()), iterations=120, seed=42)
+
+    fig, (ax_net, ax_bar) = plt.subplots(
+        1,
+        2,
+        figsize=(11.2, 5.0),
+        dpi=220,
+        gridspec_kw={"width_ratios": [1.22, 1.0]},
+    )
+
+    # Panel (a): Peta Jaringan LCC Asli
+    edge_segments = [(pos[u], pos[v]) for u, v in lcc_graph.edges()]
+    from matplotlib.collections import LineCollection
+
+    lc = LineCollection(edge_segments, colors="#c9d1d9", linewidths=0.45, alpha=0.6, zorder=1)
+    ax_net.add_collection(lc)
+
+    degrees = dict(lcc_graph.degree())
+    nodes_ordered = sorted(lcc_graph.nodes(), key=lambda n: degrees[n])
+    xs = [pos[n][0] for n in nodes_ordered]
+    ys = [pos[n][1] for n in nodes_ordered]
+    node_colors = [color_map.get(mapping[n], "#999999") for n in nodes_ordered]
+    node_sizes = [10 + 4.8 * np.sqrt(degrees[n]) for n in nodes_ordered]
+
+    ax_net.scatter(
+        xs,
+        ys,
+        s=node_sizes,
+        c=node_colors,
+        edgecolors="white",
+        linewidths=0.35,
+        alpha=0.92,
+        zorder=2,
+    )
+
+    # Label bersih di median koordinat setiap komunitas
+    for cid in comm_ids:
+        c_nodes = [n for n in lcc_graph.nodes() if mapping[n] == cid]
+        if not c_nodes:
+            continue
+        cx = float(np.median([pos[n][0] for n in c_nodes]))
+        cy = float(np.median([pos[n][1] for n in c_nodes]))
+        ax_net.text(
+            cx,
+            cy,
+            cid,
+            fontsize=8.2,
+            fontweight="bold",
+            color="#111111",
+            ha="center",
+            va="center",
+            bbox=dict(
+                boxstyle="round,pad=0.22",
+                fc="white",
+                ec=color_map[cid],
+                lw=1.3,
+                alpha=0.92,
+            ),
+            zorder=4,
+        )
+
+    ax_net.set_title(
+        f"(a) Peta Jaringan {len(comm_ids)} Komunitas LCC ({lcc_graph.number_of_nodes():,} Akun)".replace(",", "."),
+        fontsize=10.5,
+        fontweight="bold",
+        pad=8,
+    )
+    ax_net.axis("off")
+
+    # Panel (b): Jumlah Akun per Komunitas (sederhana & bersih)
+    y_pos = np.arange(len(major_stats))
+    bar_colors = [color_map[cid] for cid in major_stats["community_id"]]
+    bars = ax_bar.barh(
+        y_pos,
+        major_stats["n_nodes"],
+        color=bar_colors,
+        edgecolor="#333333",
+        linewidth=0.6,
+        height=0.72,
+    )
+    ax_bar.set_yticks(y_pos)
+    ax_bar.set_yticklabels(major_stats["community_id"], fontsize=9.2, fontweight="bold")
+    ax_bar.invert_yaxis()
+    max_n = int(major_stats["n_nodes"].max())
+    ax_bar.set_xlim(0, max_n * 1.22)
+    for bar, n_val in zip(bars, major_stats["n_nodes"]):
+        ax_bar.text(
+            bar.get_width() + max_n * 0.025,
+            bar.get_y() + bar.get_height() / 2,
+            f"{int(n_val)} akun",
+            va="center",
+            ha="left",
+            fontsize=8.8,
+            color="#222222",
+        )
+    ax_bar.set_title("(b) Jumlah Akun per Komunitas Utama", fontsize=10.5, fontweight="bold", pad=8)
+    ax_bar.set_xlabel("Jumlah Akun (Simpul)", fontsize=9.5)
+    ax_bar.grid(axis="x", linestyle="--", alpha=0.35)
+    ax_bar.spines["top"].set_visible(False)
+    ax_bar.spines["right"].set_visible(False)
+
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=220, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
 
 
 def main() -> None:
@@ -67,7 +328,9 @@ def main() -> None:
         print(f"Full-grid selesai: {len(tuning)} kombinasi ({len(tuning) * len(tuning_seeds)} run).", flush=True)
 
     sweep_path = config.COMMUNITY_OUTPUT_DIR / "community_sweep.csv"
-    if not (args.skip_tuning and sweep_path.exists()):
+    if args.skip_tuning and sweep_path.exists():
+        sweep = pd.read_csv(sweep_path)
+    else:
         sweep = cm.sweep(
             target_graph,
             config.COMMUNITY_RESOLUTIONS,
@@ -213,6 +476,12 @@ def main() -> None:
         index=False,
     )
 
+    # Simpan grafik resmi langsung dari hasil sweep dan graf LCC asli
+    tradeoff_fig = config.COMMUNITY_FIGURES_DIR / "resolution_tradeoff.png"
+    network_fig = config.COMMUNITY_FIGURES_DIR / "community_profile_and_network.png"
+    save_resolution_tradeoff_plot(sweep, tradeoff_fig)
+    save_community_network_plot(lcc_graph, mapping, stats, network_fig)
+
     # Ekspor graf siap-buka untuk Gephi
     annotated_full = cm.annotate_graph_for_gephi(
         graph, undirected, mapping, lcc_nodes, owner_ids
@@ -246,6 +515,8 @@ def main() -> None:
     )
     print(stats.to_string(index=False))
     print(f"\nTersimpan: {config.COMMUNITY_OUTPUT_DIR / 'community_assignment.csv'}")
+    print(f"Grafik trade-off   : {tradeoff_fig}")
+    print(f"Grafik jaringan LCC: {network_fig}")
     print(f"Graf Gephi (LCC)   : {config.COMMUNITY_GRAPH_DIR / 'network_community_lcc.gexf'} ({annotated_lcc.number_of_nodes()} node, {annotated_lcc.number_of_edges()} edge)")
     print(f"Graf Gephi (2-core): {config.COMMUNITY_GRAPH_DIR / 'network_community_lcc_2core.gexf'} ({annotated_core2.number_of_nodes()} node, {annotated_core2.number_of_edges()} edge)")
 

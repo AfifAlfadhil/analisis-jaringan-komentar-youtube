@@ -37,10 +37,16 @@ YOUTUBE_API_VERSION = "v3"
 
 # --------------------------------------------------------------------------- #
 # Direktori
+#   resources/      : kamus eksternal (stopword, slang, gazetteer tokoh/partai)
 #   data/raw        : hasil API (jangan diubah manual)
 #   data/processed  : data bersih, edges, dan data perantara tiap tahap
 #   outputs/        : hasil analisis yang dipisah menurut tahap
 # --------------------------------------------------------------------------- #
+RESOURCES_DIR = BASE_DIR / "resources"
+SLANG_MAP_PATH = RESOURCES_DIR / "slang_map.json"
+STOPWORDS_PATH = RESOURCES_DIR / "stopwords_id.txt"
+ENTITY_GAZETTEER_PATH = RESOURCES_DIR / "entity_gazetteer.json"
+
 RAW_DIR = BASE_DIR / "data" / "raw"
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
 PREPROCESSING_PROCESSED_DIR = PROCESSED_DIR / "preprocessing"
@@ -55,6 +61,7 @@ NETWORK_GRAPH_DIR = NETWORK_OUTPUT_DIR / "graph"
 NETWORK_FIGURES_DIR = NETWORK_OUTPUT_DIR / "figures"
 COMMUNITY_OUTPUT_DIR = OUTPUTS_DIR / "community_detection"
 COMMUNITY_GRAPH_DIR = COMMUNITY_OUTPUT_DIR / "graph"
+COMMUNITY_FIGURES_DIR = COMMUNITY_OUTPUT_DIR / "figures"
 TOPIC_OUTPUT_DIR = OUTPUTS_DIR / "topic_extraction"
 SENTIMENT_OUTPUT_DIR = OUTPUTS_DIR / "sentiment_analysis"
 COMPARISON_OUTPUT_DIR = OUTPUTS_DIR / "community_comparison"
@@ -73,6 +80,7 @@ for _d in (
     NETWORK_FIGURES_DIR,
     COMMUNITY_OUTPUT_DIR,
     COMMUNITY_GRAPH_DIR,
+    COMMUNITY_FIGURES_DIR,
     TOPIC_OUTPUT_DIR,
     SENTIMENT_OUTPUT_DIR,
     COMPARISON_OUTPUT_DIR,
@@ -107,6 +115,15 @@ MAX_SEARCH_PAGES = 3                  # batas halaman search per kata kunci (100
 # Komentar
 DEFAULT_MAX_THREADS_PER_VIDEO = 100   # batas thread (komentar tingkat atas) per video; semua reply tiap thread diambil
 DEFAULT_COMMENT_ORDER = "relevance"   # "relevance" atau "time"
+
+# --------------------------------------------------------------------------- #
+# Tahap 2 — Preprocessing teks (BAB III 3.3 Proposal)
+# --------------------------------------------------------------------------- #
+PREPROCESSING_MIN_TOKENS_SENTIMENT = 2
+PREPROCESSING_MIN_TOKENS_TOPIC = 3
+PREPROCESSING_MIN_UNIQUE_TOKENS_TOPIC = 2  # minimal 2 token informatif unik agar spam pengulangan 1 kata tersaring
+TOPIC_KEEP_YEARS = ("2024", "2029", "2034", "2045", "1998")
+KEEP_NUMERIC_TOKENS = frozenset(TOPIC_KEEP_YEARS + ("98",))
 
 # Community detection (pemenang best_compact_6_to_12 dari full-grid tuning pada LCC)
 COMMUNITY_SCOPE = "lcc"
@@ -157,14 +174,55 @@ def normalize_community_label(label):
         return LABEL_SMALL
     return label
 
+
 # --------------------------------------------------------------------------- #
-# Tahap 7 — Pemetaan isu (TF-IDF + BERTopic)
+# Tahap 7a — Pemetaan isu (c-TF-IDF + BERTopic + Koherensi c_v, BAB III 3.8)
 # --------------------------------------------------------------------------- #
 TOPIC_EMBEDDING_MODEL = "paraphrase-multilingual-MiniLM-L12-v2"   # sentence-transformers
-TOPIC_MIN_TOPIC_SIZE = 30        # ukuran minimum topik BERTopic (HDBSCAN min_cluster_size)
-TOPIC_NR_TOPICS = 20             # gabungkan topik mirip sampai maks. 20; None = biarkan BERTopic menentukan; "auto" = otomatis
-TOPIC_TOP_WORDS = 10             # kata kunci per topik / per komunitas
+TOPIC_MIN_TOPIC_SIZE = 30        # nilai acuan awal HDBSCAN min_cluster_size (Proposal 3.8)
+TOPIC_NR_TOPICS = 12             # nilai acuan awal target reduksi topik (<= 20, Proposal 3.8)
+TOPIC_TOP_WORDS = 10             # kata kunci representatif per topik / per komunitas
 TOPIC_SEED = 42
+TOPIC_UMAP_N_NEIGHBORS = 15
+TOPIC_UMAP_N_COMPONENTS = 5
+TOPIC_UMAP_MIN_DIST = 0.0
+TOPIC_UMAP_METRIC = "cosine"
+TOPIC_HDBSCAN_METRIC = "euclidean"
+TOPIC_HDBSCAN_SELECTION_METHOD = "eom"
+TOPIC_VECTORIZER_NGRAM_RANGE = (1, 2)
+TOPIC_VECTORIZER_MIN_DF = 2
+TOPIC_REPRESENTATIVE_PER_TOPIC = 10
+TOPIC_OUTLIER_LABEL = "outlier (tidak masuk topik)"
+
+# Full-grid tuning & seleksi otomatis BERTopic (HDBSCAN min_cluster_size x target nr_topics <= 20)
+TOPIC_TUNING_MIN_CLUSTER_SIZES = [20, 30, 40, 50]
+TOPIC_TUNING_NR_TOPICS = [8, 10, 12, 15, 20, "auto"]
+TOPIC_AUTO_MIN_TOPICS = 8
+TOPIC_AUTO_MAX_TOPICS = 15
+TOPIC_AUTO_MIN_COHERENCE = 0.30
+TOPIC_AUTO_SCORE_WEIGHTS = {
+    "coherence_c_v_mean": 0.50,
+    "topic_diversity": 0.30,
+    "coverage": 0.20,
+}
+
+# Representasi label & kalimat representatif otomatis bawaan BERTopic (1 LLM: Gemini)
+TOPIC_LLM_MODEL = os.getenv("TOPIC_LLM_MODEL", "gemini-3.5-flash-lite").strip()
+TOPIC_LLM_BASE_URL = os.getenv(
+    "TOPIC_LLM_BASE_URL",
+    "https://generativelanguage.googleapis.com/v1beta/openai/",
+).strip()
+TOPIC_LLM_API_KEY = (os.getenv("TOPIC_LLM_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
+TOPIC_LLM_NR_DOCS = 8
+
+# --------------------------------------------------------------------------- #
+# Tahap 7b — Identifikasi tokoh & partai (Gazetteer, BAB III 3.9)
+# --------------------------------------------------------------------------- #
+ENTITY_TOP_N = 5
+ENTITY_MIN_COUNT_DISTINCT = 5
+ENTITY_MIN_LIFT_DISTINCT = 1.5
+ENTITY_HEATMAP_TOP_N = 15
+ENTITY_VALIDATION_PER_ENTITY = 5
 
 # --------------------------------------------------------------------------- #
 # Tahap 8 — Analisis sentimen (3 LLM Anotator + Fleiss' Kappa + Majority Vote)

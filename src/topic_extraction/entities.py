@@ -1,77 +1,27 @@
 """
 entities.py
 ===========
-Ekstraksi nama tokoh/kandidat dari teks komentar (kamus + regex).
-
-Cara kerja
-- Setiap tokoh punya satu nama kanonik dan daftar alias: nama lengkap, nama
-  panggilan, singkatan, salah ketik yang sering muncul, dan julukan.
-- Pencocokan dilakukan pada `text_light` versi huruf kecil, karena `text_full`
-  sudah melewati normalisasi slang/stopword yang bisa mengubah nama.
-- Satu komentar dihitung satu kali per tokoh walaupun tokoh itu disebut berkali-kali
-  atau dengan beberapa alias ("Dedi Mulyadi alias KDM" = 1 sebutan KDM).
-
-Kamus ini disusun dari eksplorasi frekuensi kata pada data; alias yang ambigu
-sengaja dibuat ketat.
-
-Kolom `group`:
-- "tokoh"      : tokoh yang dibicarakan/diusulkan sebagai capres/cawapres
-- "partai"     : partai politik (dipisah agar tidak tercampur dengan orang)
-Kolom `alias_type` per alias tidak dipakai di perhitungan, hanya dokumentasi:
-julukan (mis. "wowo", "mulyono") biasanya bernada sindiran, jadi hitungan sebutan
-BUKAN ukuran dukungan. Gabungkan dengan analisis sentimen untuk itu.
+Ekstraksi nama tokoh/kandidat dan partai dari teks komentar berbasis kamus gazetteer
+eksternal (resources/entity_gazetteer.json) + regex batas kata (BAB III 3.9 Proposal).
 """
 
 from __future__ import annotations
 
+import json
 import re
-from typing import Dict, List
+from pathlib import Path
+from typing import Dict, FrozenSet, List, Tuple
 
-# nama kanonik -> daftar alias (huruf kecil). Alias multi-kata boleh.
-TOKOH: Dict[str, List[str]] = {
-    "Prabowo Subianto": ["prabowo", "parabowo", "prabowo subianto", "subianto", "subiyanto", "prabowo subiyanto", "pak bowo", "bowo", "wowo"],
-    "Gibran Rakabuming": ["gibran", "gibran rakabuming", "mas gibran", "fufufafa", "fafa", "anak fafa", "samsul", "rakabuming", "girban"],
-    "Dedi Mulyadi (KDM)": ["kdm", "dedi mulyadi", "dedy mulyadi", "kang dedi", "kang dedy", "pak dedi", "mulyadi"],
-    "Anies Baswedan": ["anies", "anis", "annis", "anies baswedan", "anis baswedan", "baswedan", "abah anies", "abah anis"],
-    "Joko Widodo": ["jokowi", "joko widodo", "mulyono", "wiwi", "jkw"],
-    "Basuki T. Purnama (Ahok)": ["ahok", "btp", "basuki tjahaja"],
-    "Agus H. Yudhoyono (AHY)": ["ahy", "agus harimurti", "mas agus"],
-    "Ganjar Pranowo": ["ganjar", "ganjar pranowo"],
-    "Sherly Tjoanda": ["sherly", "serly", "sherly tjoanda", "tjoanda", "sherly juanda", "serly juanda", "serli"],
-    "Purbaya Yudhi Sadewa": ["purbaya"],
-    "Puan Maharani": ["puan", "puan maharani", "mbak puan"],
-    "Megawati Soekarnoputri": ["megawati", "bu mega", "ibu mega", "b mega", "mbak mega"],
-    "Mahfud MD": ["mahfud", "mahfud md", "mahmud md", "prof mahfud"],
-    "Pramono Anung": ["pramono", "pramono anung", "mas pram"],
-    "Andi Amran Sulaiman": ["amran", "amran sulaiman"],
-    "Susi Pudjiastuti": ["susi", "bu susi", "susi pudjiastuti"],
-    "Teddy Indra Wijaya": ["teddy", "mayor teddy", "seskab teddy"],
-    "Andika Perkasa": ["andika", "andika perkasa"],
-    "Bahlil Lahadalia": ["bahlil"],
-    "Kaesang Pangarep": ["kaesang"],
-    "Susilo B. Yudhoyono (SBY)": ["sby"],
-    "Rizieq Shihab (HRS)": ["hrs", "rizieq", "habib rizieq"],
-    "Gatot Nurmantyo": ["gatot", "gatot nurmantyo"],
-    "Amien Rais": ["amien rais", "amin rais", "amien"],
-    "Muhaimin Iskandar": ["cak imin", "muhaimin", "imin"],
-    "Roy Suryo": ["roy suryo", "roy panci"],
-    "Tifauzia Tyassuma (dr. Tifa)": ["dr tifa", "dokter tifa", "tifa"],
-    "Emha Ainun Nadjib (Cak Nun)": ["cak nun", "emha", "mbah nun"],
-    "Bobby Nasution": ["bobby", "bobby nasution"],
-    "Ridwan Kamil": ["ridwan kamil", "kang emil"],
-}
+import config
 
-PARTAI: Dict[str, List[str]] = {
-    "PDIP": ["pdip", "pdi p", "pdi perjuangan", "banteng"],
-    "Gerindra": ["gerindra"],
-    "Golkar": ["golkar"],
-    "Demokrat": ["demokrat"],
-    "PSI": ["psi"],
-    "PKS": ["pks"],
-    "PKB": ["pkb"],
-    "NasDem": ["nasdem"],
-    "PAN": ["pan"],  # ambigu ("pan" jarang dipakai sebagai kata lain, tapi cek contoh)
-}
+
+def _load_gazetteer(path: Path) -> Tuple[Dict[str, List[str]], Dict[str, List[str]], FrozenSet[str]]:
+    with path.open("r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    tokoh = {str(k): [str(a) for a in v] for k, v in data["tokoh"].items()}
+    partai = {str(k): [str(a) for a in v] for k, v in data["partai"].items()}
+    short_aliases = frozenset(str(a).strip().lower() for a in data.get("short_or_nickname_aliases", []))
+    return tokoh, partai, short_aliases
 
 
 def _compile(lex: Dict[str, List[str]]) -> Dict[str, re.Pattern]:
@@ -84,15 +34,16 @@ def _compile(lex: Dict[str, List[str]]) -> Dict[str, re.Pattern]:
     return out
 
 
+TOKOH, PARTAI, SHORT_OR_NICKNAME_ALIASES = _load_gazetteer(config.ENTITY_GAZETTEER_PATH)
 PATTERNS = {"tokoh": _compile(TOKOH), "partai": _compile(PARTAI)}
 
 
-def find_entities(text: str, group: str = "tokoh") -> List[str]:
-    """Daftar nama kanonik yang disebut dalam teks (unik, urut sesuai kamus)."""
+def find_entity_matches(text: str, group: str = "tokoh") -> List[Tuple[str, str]]:
+    """Kembalikan daftar (nama_kanonik, alias_tercocokkan) unik per entitas."""
     t = str(text).lower()
-    return [name for name, pat in PATTERNS[group].items() if pat.search(t)]
-
-
-def all_aliases(group: str = "tokoh") -> set:
-    lex = TOKOH if group == "tokoh" else PARTAI
-    return {w for aliases in lex.values() for a in aliases for w in a.split()}
+    matches: List[Tuple[str, str]] = []
+    for name, pat in PATTERNS[group].items():
+        m = pat.search(t)
+        if m:
+            matches.append((name, " ".join(m.group(0).split())))
+    return matches

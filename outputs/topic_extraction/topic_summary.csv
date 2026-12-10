@@ -1,0 +1,25 @@
+﻿metric,value
+n_comments_topic,5672
+n_topics_valid,9
+n_themes_valid,9
+n_outliers,2144
+outlier_share,0.37799717912552894
+coherence_c_v_mean,0.4473697490586136
+coherence_c_v_median,0.45008051454140074
+coherence_c_v_min,0.3279860504160701
+topic_diversity,0.8
+selection_mode,auto_grid (best_composite_8_to_15_cvmin_0.30)
+embedding_model,paraphrase-multilingual-MiniLM-L12-v2
+llm_representation_model,gemini-3.5-flash-lite
+umap_n_neighbors,15
+umap_n_components,5
+umap_min_dist,0.0
+umap_metric,cosine
+min_topic_size,30
+hdbscan_metric,euclidean
+hdbscan_selection_method,eom
+vectorizer_ngram_range,"(1, 2)"
+vectorizer_min_df,2
+nr_topics_target,10
+seed,42
+manual_label_mapping_applied,False

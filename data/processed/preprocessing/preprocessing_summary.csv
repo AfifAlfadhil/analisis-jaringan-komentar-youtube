@@ -1,0 +1,6 @@
+﻿kriteria,jumlah,proporsi
+Total komentar unik,7220,1.0
+"Lolos seleksi sentimen & tokoh (keep_sentiment, >= 2 token)",6601,0.9142659279778393
+Dikeluarkan dari sentimen & tokoh (< 2 token / kosong),619,0.08573407202216067
+"Lolos seleksi topik BERTopic (keep_topic, >= 3 token & informatif)",5672,0.785595567867036
+Dikeluarkan dari topik (< 3 token / hanya stopword),1548,0.21440443213296398

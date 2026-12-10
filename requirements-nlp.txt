@@ -1,4 +1,4 @@
-# Pustaka tambahan untuk Tahap 7 (BERTopic).
+# Pustaka tambahan untuk Tahap 7 (BERTopic + Koherensi c_v + LLM Representation).
 # Pasang SETELAH requirements.txt:
 #     pip install -r requirements-nlp.txt
 # Ukurannya besar dan tanpa GPU prosesnya lebih lambat.
@@ -7,5 +7,5 @@
 sentence-transformers>=2.2
 bertopic>=0.16
 torch>=2.1
-# Opsional: koherensi topik c_v. Lewati bila gagal terpasang (mis. di Python 3.13).
 gensim>=4.3
+openai>=1.0

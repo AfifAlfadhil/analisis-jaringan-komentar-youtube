@@ -1,0 +1,254 @@
+{
+  "tokoh": {
+    "Prabowo Subianto": [
+      "prabowo subianto",
+      "prabowo subiyanto",
+      "prabowo",
+      "parabowo",
+      "subianto",
+      "subiyanto",
+      "pak bowo",
+      "bowo",
+      "wowo",
+      "pragib"
+    ],
+    "Gibran Rakabuming": [
+      "gibran rakabuming",
+      "mas gibran",
+      "gibran",
+      "girban",
+      "rakabuming",
+      "fufufafa",
+      "fufu fafa",
+      "anak fafa",
+      "fafa",
+      "samsul",
+      "pragib"
+    ],
+    "Dedi Mulyadi (KDM)": [
+      "dedi mulyadi",
+      "dedy mulyadi",
+      "deddi mulyadi",
+      "kang dedi",
+      "kang dedy",
+      "kang deddi",
+      "pak dedi",
+      "pa dedi",
+      "bpk dedi",
+      "bapak dedi",
+      "mulyadi",
+      "kdm"
+    ],
+    "Anies Baswedan": [
+      "anies baswedan",
+      "anis baswedan",
+      "abah anies",
+      "abah anis",
+      "anies",
+      "anis",
+      "annis",
+      "aniz",
+      "baswedan"
+    ],
+    "Joko Widodo": [
+      "joko widodo",
+      "jokowi",
+      "mulyono",
+      "wiwi",
+      "jkw"
+    ],
+    "Basuki T. Purnama (Ahok)": [
+      "basuki tjahaja purnama",
+      "basuki tjahaja",
+      "ahok",
+      "akhok",
+      "btp"
+    ],
+    "Agus H. Yudhoyono (AHY)": [
+      "agus harimurti yudhoyono",
+      "agus harimurti",
+      "mas agus",
+      "ahy"
+    ],
+    "Ganjar Pranowo": [
+      "ganjar pranowo",
+      "ganjar"
+    ],
+    "Sherly Tjoanda": [
+      "sherly tjoanda",
+      "sherly juanda",
+      "serly juanda",
+      "sherly",
+      "serly",
+      "serli",
+      "tjoanda"
+    ],
+    "Purbaya Yudhi Sadewa": [
+      "purbaya yudhi sadewa",
+      "purbaya yudhi",
+      "purbaya"
+    ],
+    "Puan Maharani": [
+      "puan maharani",
+      "mbak puan",
+      "puan"
+    ],
+    "Megawati Soekarnoputri": [
+      "megawati soekarnoputri",
+      "megawati",
+      "ibu mega",
+      "bu mega",
+      "mbak mega",
+      "b mega"
+    ],
+    "Mahfud MD": [
+      "prof mahfud",
+      "mahfud md",
+      "mahmud md",
+      "mahfud"
+    ],
+    "Pramono Anung": [
+      "pramono anung",
+      "mas pram",
+      "pramono"
+    ],
+    "Andi Amran Sulaiman": [
+      "andi amran sulaiman",
+      "amran sulaiman",
+      "amran"
+    ],
+    "Susi Pudjiastuti": [
+      "susi pudjiastuti",
+      "ibu susi",
+      "bu susi",
+      "susi"
+    ],
+    "Teddy Indra Wijaya": [
+      "teddy indra wijaya",
+      "mayor teddy",
+      "seskab teddy",
+      "teddy"
+    ],
+    "Andika Perkasa": [
+      "andika perkasa",
+      "andika"
+    ],
+    "Bahlil Lahadalia": [
+      "bahlil lahadalia",
+      "bahlil"
+    ],
+    "Kaesang Pangarep": [
+      "kaesang pangarep",
+      "kaesang"
+    ],
+    "Susilo B. Yudhoyono (SBY)": [
+      "susilo bambang yudhoyono",
+      "sby"
+    ],
+    "Rizieq Shihab (HRS)": [
+      "habib rizieq shihab",
+      "habib rizieq",
+      "rizieq shihab",
+      "rizieq",
+      "habib riziq",
+      "riziq"
+    ],
+    "Gatot Nurmantyo": [
+      "gatot nurmantyo",
+      "gatot"
+    ],
+    "Amien Rais": [
+      "amien rais",
+      "amin rais",
+      "amien"
+    ],
+    "Muhaimin Iskandar": [
+      "muhaimin iskandar",
+      "cak imin",
+      "muhaimin",
+      "imin"
+    ],
+    "Roy Suryo": [
+      "roy suryo",
+      "roy panci"
+    ],
+    "Tifauzia Tyassuma (dr. Tifa)": [
+      "dokter tifa",
+      "dr tifa",
+      "tifa"
+    ],
+    "Emha Ainun Nadjib (Cak Nun)": [
+      "emha ainun nadjib",
+      "cak nun",
+      "mbah nun",
+      "emha"
+    ],
+    "Bobby Nasution": [
+      "bobby nasution",
+      "bobby"
+    ],
+    "Ridwan Kamil": [
+      "ridwan kamil",
+      "kang emil"
+    ]
+  },
+  "partai": {
+    "PDIP": [
+      "pdi perjuangan",
+      "pdi p",
+      "pdip",
+      "banteng"
+    ],
+    "Gerindra": [
+      "gerindra"
+    ],
+    "Golkar": [
+      "golkar"
+    ],
+    "Demokrat": [
+      "demokrat"
+    ],
+    "PSI": [
+      "psi"
+    ],
+    "PKS": [
+      "pks"
+    ],
+    "PKB": [
+      "pkb"
+    ],
+    "NasDem": [
+      "nasdem"
+    ],
+    "PAN": [
+      "partai amanat nasional",
+      "partai pan",
+      "fraksi pan",
+      "pan dan pks",
+      "pks dan pan"
+    ]
+  },
+  "short_or_nickname_aliases": [
+    "bowo",
+    "wowo",
+    "pragib",
+    "fafa",
+    "samsul",
+    "wiwi",
+    "jkw",
+    "btp",
+    "susi",
+    "teddy",
+    "amran",
+    "bobby",
+    "tifa",
+    "imin",
+    "emha",
+    "amien",
+    "b mega",
+    "banteng",
+    "serli",
+    "aniz",
+    "akhok"
+  ]
+}

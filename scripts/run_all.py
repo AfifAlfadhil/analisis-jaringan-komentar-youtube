@@ -2,6 +2,7 @@
 
     python scripts/run_all.py --from 5        # mulai dari deteksi komunitas sampai akhir
     python scripts/run_all.py --from 6        # mulai dari join komentar-komunitas sampai akhir
+    python scripts/run_all.py --only 7        # hanya ekstraksi isu (BERTopic) & tokoh
     python scripts/run_all.py --only 8 9      # hanya tahap tertentu
 Berhenti di tahap pertama yang gagal.
 """
@@ -17,11 +18,13 @@ STAGES = [
     (4, "Analisis jaringan (SNA)", "analyze_network.py"),
     (5, "Deteksi komunitas", "detect_communities.py"),
     (6, "Join komentar-komunitas", "join_communities.py"),
-    (7, "Nama tokoh per komunitas", "extract_entities.py"),
-    (7, "Pemetaan isu (TF-IDF + BERTopic)", "topic_modeling.py"),
+    (7, "Pemetaan isu (c-TF-IDF + BERTopic)", "topic_modeling.py"),
+    (7, "Identifikasi tokoh per komunitas & topik", "extract_entities.py"),
     (8, "Analisis sentimen", "sentiment_analysis.py"),
     (9, "Perbandingan antar komunitas", "compare_communities.py"),
 ]
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--from", dest="start", type=int, default=2)

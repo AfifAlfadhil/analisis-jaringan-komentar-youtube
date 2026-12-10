@@ -148,7 +148,6 @@ def entity_sentiment(df: pd.DataFrame, min_n: int = 5) -> pd.DataFrame | None:
     d = m.merge(df[["comment_id", "community_id", "sentiment"]], on="comment_id", how="inner")
     rows = []
     for scope, keys in (("semua", ["entity"]), ("per_komunitas", ["community_id", "entity"])):
-        g = d.groupby(keys)
         tab = pd.crosstab([d[k] for k in keys], d["sentiment"]).reindex(columns=LABELS, fill_value=0)
         n = tab.sum(axis=1)
         tab = tab[n >= min_n]

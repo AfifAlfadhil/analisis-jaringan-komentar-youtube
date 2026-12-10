@@ -1,0 +1,5 @@
+﻿selection_criterion,min_cluster_size,nr_topics_target,n_topics_valid,n_outliers,outlier_share,coverage,coherence_c_v_mean,coherence_c_v_median,coherence_c_v_min,coherence_c_v_max,topic_diversity,feasible,selection_score,selected
+best_composite_8_to_15_cvmin_0.30,30,10,9,2144,0.378,0.622,0.4474,0.4501,0.328,0.5559,0.8,True,1.0,True
+best_coherence_c_v_mean,50,8,7,960,0.1693,0.8307,0.458,0.4717,0.328,0.6015,0.7714,False,,False
+best_topic_diversity,20,8,7,2037,0.3591,0.6409,0.4464,0.4513,0.3497,0.5284,0.9,False,,False
+lowest_outlier_share,50,8,7,960,0.1693,0.8307,0.458,0.4717,0.328,0.6015,0.7714,False,,False
