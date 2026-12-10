@@ -192,6 +192,8 @@ LLM_ANNOTATORS = [
     },
     {
         "id": 2,
+        # Uji pengganti (gpt-oss-120b) pada sampel 418 menurunkan Fleiss' kappa (0,697 -> 0,657), sehingga
+        # anotator 2 tetap Llama 3.3 70B. Hasil uji: arsip/uji_ganti_llama_gpt_oss_120b/
         "name": os.getenv("ANNOTATOR_2_NAME", "llama_3_3_70b").strip(),
         "provider": os.getenv("ANNOTATOR_2_PROVIDER", "openai_compatible").strip(),
         "model": os.getenv("ANNOTATOR_2_MODEL", "@cf/meta/llama-3.3-70b-instruct-fp8-fast").strip(),

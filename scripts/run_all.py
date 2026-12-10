@@ -21,6 +21,7 @@ STAGES = [
     (7, "Pemetaan isu (TF-IDF + BERTopic)", "topic_modeling.py"),
     (8, "Analisis sentimen", "sentiment_analysis.py"),
     (9, "Perbandingan antar komunitas", "compare_communities.py"),
+    (10, "Dashboard HTML", "build_dashboard.py"),
 ]
 def main():
     p = argparse.ArgumentParser()

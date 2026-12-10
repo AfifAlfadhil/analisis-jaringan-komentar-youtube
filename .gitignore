@@ -26,3 +26,13 @@ data/processed/topic_extraction/embeddings_*.npy
 # Local agent metadata
 .agents/
 .claude/
+
+# arsip lokal (tidak di-push)
+arsip/skenario_0_prompt_awal_pilot/
+arsip/template_dashboard_sebelum_formal.html
+arsip/skenario_1_kappa_0721/dashboard_skenario_1.html
+arsip/skenario_1_kappa_0721/llm_cache/
+arsip/skenario_1_kappa_0721/sentiment_analysis/
+arsip/skenario_1_kappa_0721/community_comparison/
+arsip/skenario_1_kappa_0721/llm_annotator_skenario_1.py
+data/processed/sentiment_analysis/sentiment_predictions_lexicon.csv
